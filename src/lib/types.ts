@@ -28,8 +28,11 @@ export interface UpcomingEvent {
 }
 
 export interface Achievement {
+  id: string;
   icon: LucideIcon;
   label: string;
+  description: string;
+  unlocked: boolean;
   color: string;
 }
 
