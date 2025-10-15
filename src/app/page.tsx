@@ -11,7 +11,7 @@ import {
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 
 import { initialUpcomingEvents, initialAchievements, initialAlerts } from '@/lib/data';
-import type { Quest, PlayerStats, Alert } from '@/lib/types';
+import type { Quest, PlayerStats, Alert, QuestType } from '@/lib/types';
 import Header from '@/components/driftly/Header';
 import AchievementsBar from '@/components/driftly/AchievementsBar';
 import QuestCalendar from '@/components/driftly/QuestCalendar';
@@ -128,7 +128,7 @@ function AIPlanner() {
     }
   };
 
-  const handleCreateQuest = (questTitle: string, audioDataUri?: string, aiResult?: GenerateNewQuestOutput) => {
+  const handleCreateQuest = (questTitle: string, audioDataUri?: string, aiResult?: GenerateNewQuestOutput, typeOverride?: QuestType) => {
     if (!user || !questsCollectionRef) return;
     
     let newQuest: Omit<Quest, 'id'>;
@@ -137,7 +137,7 @@ function AIPlanner() {
       const questDetails = `Subtasks: ${aiResult.subtasks.join(', ')}. Difficulty: ${aiResult.difficulty}.`;
       newQuest = {
         title: aiResult.questName,
-        type: 'daily', // Or determine based on context
+        type: typeOverride || 'daily',
         xpReward: aiResult.experiencePoints,
         description: questDetails,
         deadline: aiResult.deadline,
@@ -151,8 +151,8 @@ function AIPlanner() {
     } else {
       newQuest = {
         title: questTitle,
-        type: audioDataUri ? 'voice' : 'note',
-        xpReward: 25,
+        type: typeOverride || (audioDataUri ? 'voice' : 'note'),
+        xpReward: typeOverride === 'shopping' ? 10 : 25,
         description: audioDataUri ? 'Voice Quest' : 'Newly created quest',
         completed: false,
         userId: user.uid,

@@ -5,3 +5,4 @@ import '@/ai/flows/suggest-optimal-quest-times.ts';
 import '@/ai/flows/provide-personalized-recommendations.ts';
 import '@/ai/flows/generate-new-quest.ts';
 import '@/ai/flows/transcribe-audio.ts';
+import '@/ai/flows/is-food-item.ts';

@@ -7,9 +7,10 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { transcribeAudio } from '@/ai/flows/transcribe-audio';
 import { generateNewQuest, type GenerateNewQuestOutput } from '@/ai/flows/generate-new-quest';
+import { isFoodItem } from '@/ai/flows/is-food-item';
 
 interface AiInputProps {
-  onCreateQuest: (questIdea: string, audioDataUri?: string, aiResult?: GenerateNewQuestOutput) => void;
+  onCreateQuest: (questIdea: string, audioDataUri?: string, aiResult?: GenerateNewQuestOutput, typeOverride?: 'shopping') => void;
 }
 
 export default function AiInput({ onCreateQuest }: AiInputProps) {
@@ -22,10 +23,29 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const handleSimpleSubmit = (e: React.FormEvent) => {
+  const handleSimpleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (questIdea.trim()) {
-      onCreateQuest(questIdea.trim());
+      const questText = questIdea.trim();
+      
+      const foodCheck = await isFoodItem({ text: questText });
+      if (foodCheck.isFood) {
+        toast({
+          title: 'Grocery Item Detected',
+          description: `Do you want to add "${questText}" to your shopping list?`,
+          action: (
+            <Button size="sm" onClick={() => {
+              onCreateQuest(questText, undefined, undefined, 'shopping');
+              toast({ title: 'Added to Shopping List!' });
+            }}>
+              Add to Shopping List
+            </Button>
+          ),
+        });
+      } else {
+        onCreateQuest(questText);
+      }
+
       setQuestIdea('');
       inputRef.current?.blur();
     }
