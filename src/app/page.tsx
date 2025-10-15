@@ -24,6 +24,7 @@ import { Sparkles } from 'lucide-react';
 import AuthGuard from '@/components/auth/AuthGuard';
 import { useToast } from '@/hooks/use-toast';
 import { initialDailyQuests, initialShoppingQuests } from '@/lib/data';
+import AiQuestGenerator from '@/components/driftly/AiQuestGenerator';
 
 
 function AIPlanner() {
@@ -173,6 +174,8 @@ function AIPlanner() {
         )}
 
         <AiInput onCreateQuest={handleCreateQuest} />
+        
+        <AiQuestGenerator onCreateQuest={handleCreateQuest} />
 
         {aiSuggestion && <AiSuggestion onSkip={() => setAiSuggestion(false)} />}
 
