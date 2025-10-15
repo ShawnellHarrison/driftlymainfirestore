@@ -1,17 +1,20 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   collection,
   doc,
   query,
   where,
   getDocs,
-  addDoc,
-  deleteDoc,
-  updateDoc
+  addDoc
 } from 'firebase/firestore';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
+import {
+  addDocumentNonBlocking,
+  deleteDocumentNonBlocking,
+  updateDocumentNonBlocking,
+} from '@/firebase/non-blocking-updates';
 
 import { initialUpcomingEvents, initialAchievements, initialAlerts } from '@/lib/data';
 import type { Quest, PlayerStats, Alert, QuestType } from '@/lib/types';
@@ -101,7 +104,7 @@ function AIPlanner() {
   
     if (questToUpdate) {
       const questDocRef = doc(firestore, 'users', user.uid, 'quests', questId);
-      updateDoc(questDocRef, { completed: true });
+      updateDocumentNonBlocking(questDocRef, { completed: true });
   
       const userDocRef = doc(firestore, 'users', user.uid);
       let newXp = playerStats.xp + questToUpdate.xpReward;
@@ -120,7 +123,7 @@ function AIPlanner() {
         });
       }
   
-      updateDoc(userDocRef, { 
+      updateDocumentNonBlocking(userDocRef, { 
         xp: newXp, 
         todayPoints: newTodayPoints,
         level: newLevel,
@@ -166,7 +169,7 @@ function AIPlanner() {
       }
     }
 
-    addDoc(questsCollectionRef, newQuest);
+    addDocumentNonBlocking(questsCollectionRef, newQuest);
   };
   
   const handleDateSelect = (date: string, day: string) => {
@@ -178,7 +181,7 @@ function AIPlanner() {
     if (!questsCollectionRef) return;
     const querySnapshot = await getDocs(questsCollectionRef);
     querySnapshot.forEach((docSnapshot) => {
-      deleteDoc(doc(questsCollectionRef, docSnapshot.id));
+      deleteDocumentNonBlocking(doc(questsCollectionRef, docSnapshot.id));
     });
     toast({
       title: 'All quests deleted!',
