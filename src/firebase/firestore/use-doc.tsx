@@ -107,7 +107,7 @@ export function useDoc<T = any>(
     );
 
     return () => unsubscribe();
-  }, [memoizedDocRef, seedFn]); // Re-run if the memoizedDocRef changes.
+  }, [memoizedDocRef]); // Re-run only if the memoizedDocRef changes.
 
   if(memoizedDocRef && !memoizedDocRef.__memo) {
     throw new Error('DocumentReference passed to useDoc was not properly memoized using useMemoFirebase. This will cause infinite render loops.');
