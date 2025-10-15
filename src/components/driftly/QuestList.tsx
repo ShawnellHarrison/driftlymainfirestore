@@ -1,8 +1,8 @@
 'use client';
 import { useState } from 'react';
-import { ChevronDown, ChevronRight, Target, ShoppingCart, type LucideIcon, Calendar } from 'lucide-react';
+import { Briefcase, ChevronDown, ChevronRight, Home, School, Heart, User, Sparkles, ShoppingCart, type LucideIcon, Calendar } from 'lucide-react';
 import QuestItem from './QuestItem';
-import type { Quest, QuestType } from '@/lib/types';
+import type { Quest, QuestCategory, QuestType } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
@@ -12,16 +12,10 @@ interface QuestListProps {
   quests: Quest[];
   icon: QuestType | 'daily';
   onCompleteTask: (id: string) => void;
+  allowFiltering?: boolean;
 }
 
 const iconMap: Record<QuestType | 'daily', { component: LucideIcon; color: string; bgColor: string; textColor: string; borderColor: string; }> = {
-  target: { // fallback
-    component: Target,
-    color: 'text-blue-400',
-    bgColor: 'bg-blue-500/30',
-    textColor: 'text-blue-300',
-    borderColor: 'border-blue-400/30',
-  },
   daily: {
     component: Calendar,
     color: 'text-blue-400',
@@ -37,14 +31,14 @@ const iconMap: Record<QuestType | 'daily', { component: LucideIcon; color: strin
     borderColor: 'border-emerald-400/30',
   },
   note: {
-    component: Target, // Or another icon
+    component: Calendar, 
     color: 'text-purple-400',
     bgColor: 'bg-purple-500/30',
     textColor: 'text-purple-300',
     borderColor: 'border-purple-400/30',
   },
   voice: {
-    component: Target, // Or another icon
+    component: Calendar, 
     color: 'text-green-400',
     bgColor: 'bg-green-500/30',
     textColor: 'text-green-300',
@@ -52,17 +46,33 @@ const iconMap: Record<QuestType | 'daily', { component: LucideIcon; color: strin
   },
 };
 
-export default function QuestList({ title, quests, icon, onCompleteTask }: QuestListProps) {
+const categoryFilters: { name: QuestCategory | 'all', icon: LucideIcon }[] = [
+  { name: 'all', icon: Sparkles },
+  { name: 'work', icon: Briefcase },
+  { name: 'chore', icon: Home },
+  { name: 'social', icon: User },
+  { name: 'learning', icon: School },
+  { name: 'health', icon: Heart },
+  { name: 'personal', icon: User },
+];
+
+
+export default function QuestList({ title, quests, icon, onCompleteTask, allowFiltering = false }: QuestListProps) {
   const [isExpanded, setIsExpanded] = useState(true);
   const [showCompleted, setShowCompleted] = useState(false);
+  const [activeFilter, setActiveFilter] = useState<QuestCategory | 'all'>('all');
   
-  const config = iconMap[icon] || iconMap.target;
+  const config = iconMap[icon] || iconMap.daily;
   const IconComponent = config.component;
   
-  const uncompletedQuests = quests.filter(q => !q.completed);
-  const completedQuests = quests.filter(q => q.completed);
+  const filteredQuests = quests.filter(quest => {
+    if (activeFilter === 'all') return true;
+    return quest.category === activeFilter;
+  });
+  
+  const uncompletedQuests = filteredQuests.filter(q => !q.completed);
+  const completedQuests = filteredQuests.filter(q => q.completed);
 
-  const questsToShow = showCompleted ? completedQuests : uncompletedQuests;
 
   return (
     <div>
@@ -81,6 +91,28 @@ export default function QuestList({ title, quests, icon, onCompleteTask }: Quest
           </span>
         )}
       </div>
+
+      {isExpanded && allowFiltering && (
+        <div className="flex items-center gap-1 overflow-x-auto pb-3 -mx-4 px-4">
+          {categoryFilters.map(filter => (
+            <Button 
+              key={filter.name}
+              variant="ghost"
+              size="sm"
+              onClick={() => setActiveFilter(filter.name)}
+              className={cn(
+                "flex items-center gap-2 text-xs px-3 py-1.5 h-auto rounded-full transition",
+                activeFilter === filter.name 
+                  ? "bg-purple-600 text-white" 
+                  : "bg-gray-700/50 text-gray-300 hover:bg-gray-600/50 hover:text-white"
+              )}
+            >
+              <filter.icon className="w-4 h-4" />
+              <span className="capitalize">{filter.name}</span>
+            </Button>
+          ))}
+        </div>
+      )}
       
       {isExpanded && (
         <div className="space-y-3">
@@ -110,6 +142,13 @@ export default function QuestList({ title, quests, icon, onCompleteTask }: Quest
                   <QuestItem key={quest.id} quest={quest} onComplete={() => {}} />
                 ))}
               </AnimatePresence>
+            </div>
+          )}
+
+          {uncompletedQuests.length === 0 && !showCompleted && (
+            <div className="text-center py-8 text-gray-500">
+              <p>No quests here!</p>
+              <p className="text-xs">Add a new quest above to get started.</p>
             </div>
           )}
         </div>

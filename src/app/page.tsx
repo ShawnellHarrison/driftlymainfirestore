@@ -7,7 +7,6 @@ import {
   query,
   where,
   getDocs,
-  addDoc
 } from 'firebase/firestore';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import {
@@ -17,7 +16,7 @@ import {
 } from '@/firebase/non-blocking-updates';
 
 import { initialUpcomingEvents, initialAchievements, initialAlerts } from '@/lib/data';
-import type { Quest, PlayerStats, Alert, QuestType } from '@/lib/types';
+import type { Quest, PlayerStats, Alert, QuestType, QuestCategory } from '@/lib/types';
 import Header from '@/components/driftly/Header';
 import AchievementsBar from '@/components/driftly/AchievementsBar';
 import QuestCalendar from '@/components/driftly/QuestCalendar';
@@ -51,7 +50,6 @@ function AIPlanner() {
   const userDocRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
   
   const { data: playerStats, isLoading: isPlayerStatsLoading } = useDoc<PlayerStats>(userDocRef, () => {
-    // This function will only run if the document doesn't exist.
     const initialStats: PlayerStats = {
       level: 1,
       xp: 0,
@@ -64,12 +62,12 @@ function AIPlanner() {
     if (user) {
         const userQuestsRef = collection(firestore, 'users', user.uid, 'quests');
         [...initialDailyQuests, ...initialShoppingQuests].forEach(quest => {
-            addDoc(userQuestsRef, { ...quest, userId: user.uid });
+            addDocumentNonBlocking(userQuestsRef, { ...quest, userId: user.uid });
         });
 
         const userAlertsRef = collection(firestore, 'users', user.uid, 'alerts');
         initialAlerts.forEach(alert => {
-            addDoc(userAlertsRef, { ...alert, userId: user.uid });
+            addDocumentNonBlocking(userAlertsRef, { ...alert, userId: user.uid });
         });
     }
 
@@ -135,7 +133,7 @@ function AIPlanner() {
     }
   };
 
-  const handleCreateQuest = (questTitle: string, audioDataUri?: string, aiResult?: GenerateNewQuestOutput, typeOverride?: QuestType) => {
+  const handleCreateQuest = (questTitle: string, audioDataUri?: string, aiResult?: GenerateNewQuestOutput, typeOverride?: QuestType, category?: QuestCategory) => {
     if (!user || !questsCollectionRef) return;
     
     let newQuest: Omit<Quest, 'id'>;
@@ -150,6 +148,7 @@ function AIPlanner() {
         deadline: aiResult.deadline,
         completed: false,
         userId: user.uid,
+        category: category || 'other',
       };
       toast({
         title: '✨ AI Quest Generated! ✨',
@@ -163,6 +162,7 @@ function AIPlanner() {
         description: audioDataUri ? 'Voice Quest' : 'Newly created quest',
         completed: false,
         userId: user.uid,
+        category: category || 'other',
       };
       if (audioDataUri) {
         newQuest.audioDataUri = audioDataUri;
@@ -202,6 +202,7 @@ function AIPlanner() {
   }
 
   const allQuests = [...(dailyQuests || []), ...(shoppingQuests || [])];
+  const allOtherQuests = dailyQuests || [];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 p-4 font-body">
@@ -236,10 +237,11 @@ function AIPlanner() {
 
         <div className="p-4">
           <QuestList 
-            title="Daily Quests"
-            quests={dailyQuests || []}
+            title="All Quests"
+            quests={allOtherQuests}
             icon="daily"
             onCompleteTask={handleCompleteTask}
+            allowFiltering={true}
           />
         </div>
         

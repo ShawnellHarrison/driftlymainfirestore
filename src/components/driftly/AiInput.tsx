@@ -8,9 +8,11 @@ import { useToast } from '@/hooks/use-toast';
 import { transcribeAudio } from '@/ai/flows/transcribe-audio';
 import { generateNewQuest, type GenerateNewQuestOutput } from '@/ai/flows/generate-new-quest';
 import { isFoodItem } from '@/ai/flows/is-food-item';
+import { categorizeQuest } from '@/ai/flows/categorize-quest';
+import { QuestCategory, QuestType } from '@/lib/types';
 
 interface AiInputProps {
-  onCreateQuest: (questIdea: string, audioDataUri?: string, aiResult?: GenerateNewQuestOutput, typeOverride?: 'shopping') => void;
+  onCreateQuest: (questIdea: string, audioDataUri?: string, aiResult?: GenerateNewQuestOutput, typeOverride?: QuestType, category?: QuestCategory) => void;
 }
 
 export default function AiInput({ onCreateQuest }: AiInputProps) {
@@ -35,7 +37,7 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
           description: `Do you want to add "${questText}" to your shopping list?`,
           action: (
             <Button size="sm" onClick={() => {
-              onCreateQuest(questText, undefined, undefined, 'shopping');
+              onCreateQuest(questText, undefined, undefined, 'shopping', 'chore');
               toast({ title: 'Added to Shopping List!' });
             }}>
               Add to Shopping List
@@ -43,7 +45,8 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
           ),
         });
       } else {
-        onCreateQuest(questText);
+        const { category } = await categorizeQuest({ title: questText });
+        onCreateQuest(questText, undefined, undefined, undefined, category);
       }
 
       setQuestIdea('');
@@ -60,7 +63,8 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
       });
       try {
         const result = await generateNewQuest({ questIdea });
-        onCreateQuest(questIdea.trim(), undefined, result);
+        const { category } = await categorizeQuest({ title: result.questName });
+        onCreateQuest(questIdea.trim(), undefined, result, undefined, category);
         setQuestIdea('');
         inputRef.current?.blur();
       } catch (error) {
@@ -99,7 +103,8 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
             toast({ title: 'Transcribing...', description: 'Please wait.' });
             try {
               const { transcription } = await transcribeAudio({ audioDataUri: base64Audio });
-              onCreateQuest(transcription, base64Audio);
+              const { category } = await categorizeQuest({ title: transcription });
+              onCreateQuest(transcription, base64Audio, undefined, 'voice', category);
               toast({
                 title: 'Voice Quest Created!',
                 description: `"${transcription}"`,
@@ -111,7 +116,7 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
                 title: 'Transcription Failed',
                 description: 'Could not transcribe the audio. Quest created with a default title.',
               });
-              onCreateQuest('New Voice Quest', base64Audio);
+              onCreateQuest('New Voice Quest', base64Audio, undefined, 'voice', 'other');
             }
           };
           stream.getTracks().forEach(track => track.stop());
