@@ -1,0 +1,337 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user within the Questify application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user."
+        },
+        "username": {
+          "type": "string",
+          "description": "The username of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user.",
+          "format": "email"
+        },
+        "level": {
+          "type": "number",
+          "description": "The current level of the user in the game."
+        },
+        "xp": {
+          "type": "number",
+          "description": "The current experience points of the user."
+        },
+        "xpToNext": {
+          "type": "number",
+          "description": "The experience points required to reach the next level."
+        },
+        "streak": {
+          "type": "number",
+          "description": "The current streak of the user."
+        },
+        "todayPoints": {
+          "type": "number",
+          "description": "The points earned by the user today."
+        },
+        "dailyGoal": {
+          "type": "number",
+          "description": "The daily goal of the user."
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "email",
+        "level",
+        "xp",
+        "xpToNext",
+        "streak",
+        "todayPoints",
+        "dailyGoal"
+      ]
+    },
+    "Quest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Quest",
+      "type": "object",
+      "description": "Represents a quest within the Questify application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the quest."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Quest)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the quest."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the quest."
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of quest (e.g., daily, shopping)."
+        },
+        "xpReward": {
+          "type": "number",
+          "description": "The XP reward for completing the quest."
+        },
+        "deadline": {
+          "type": "string",
+          "description": "The deadline for the quest.",
+          "format": "date-time"
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Indicates whether the quest has been completed."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "description",
+        "type",
+        "xpReward",
+        "completed"
+      ]
+    },
+    "Alert": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Alert",
+      "type": "object",
+      "description": "Represents an alert or notification for the user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the alert."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Alert)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the alert."
+        },
+        "time": {
+          "type": "string",
+          "description": "The time of the alert."
+        },
+        "location": {
+          "type": "string",
+          "description": "The location associated with the alert (if applicable)."
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of alert (e.g., meeting, reminder, deadline)."
+        },
+        "urgent": {
+          "type": "boolean",
+          "description": "Indicates whether the alert is urgent."
+        },
+        "points": {
+          "type": "number",
+          "description": "The points associated with the alert."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "time",
+        "type",
+        "urgent",
+        "points"
+      ]
+    },
+    "Achievement": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Achievement",
+      "type": "object",
+      "description": "Represents an achievement earned by the user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the achievement."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Achievement)"
+        },
+        "label": {
+          "type": "string",
+          "description": "The label or name of the achievement."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of how to unlock the achievement."
+        },
+        "unlockedDate": {
+          "type": "string",
+          "description": "The date when the achievement was unlocked.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "label",
+        "description"
+      ]
+    },
+    "CalendarEvent": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CalendarEvent",
+      "type": "object",
+      "description": "Represents an event in the user's calendar.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the calendar event."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N CalendarEvent)"
+        },
+        "date": {
+          "type": "string",
+          "description": "The date of the event.",
+          "format": "date-time"
+        },
+        "events": {
+          "type": "number",
+          "description": "The number of events on the specified date."
+        },
+        "hasDeadline": {
+          "type": "boolean",
+          "description": "Indicates whether the event has a deadline."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "date",
+        "events",
+        "hasDeadline"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile data.  Path-based ownership ensures only the authenticated user can access their own profile.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/quests/{questId}",
+        "definition": {
+          "entityName": "Quest",
+          "schema": {
+            "$ref": "#/backend/entities/Quest"
+          },
+          "description": "Stores quests associated with a specific user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns the quest."
+            },
+            {
+              "name": "questId",
+              "description": "The unique identifier of the quest."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/alerts/{alertId}",
+        "definition": {
+          "entityName": "Alert",
+          "schema": {
+            "$ref": "#/backend/entities/Alert"
+          },
+          "description": "Stores alerts for a specific user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns the alert."
+            },
+            {
+              "name": "alertId",
+              "description": "The unique identifier of the alert."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/achievements/{achievementId}",
+        "definition": {
+          "entityName": "Achievement",
+          "schema": {
+            "$ref": "#/backend/entities/Achievement"
+          },
+          "description": "Stores achievements earned by a specific user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who earned the achievement."
+            },
+            {
+              "name": "achievementId",
+              "description": "The unique identifier of the achievement."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/calendarEvents/{calendarEventId}",
+        "definition": {
+          "entityName": "CalendarEvent",
+          "schema": {
+            "$ref": "#/backend/entities/CalendarEvent"
+          },
+          "description": "Stores calendar events for a specific user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns the calendar event."
+            },
+            {
+              "name": "calendarEventId",
+              "description": "The unique identifier of the calendar event."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to organize user data, quests, alerts, achievements, and calendar events in a way that prioritizes security, scalability, and ease of querying. The key design principle is Authorization Independence, achieved through denormalization where necessary. Path-based ownership is used for user-specific data. \n\n*   **Users:** Each user has their own document in the `/users/{userId}` collection. This provides a clear and secure way to manage user profiles and related data.\n*   **Quests:** Quests are stored in a subcollection `/users/{userId}/quests/{questId}`. This structure ensures that quests are directly associated with their respective users, making it easy to query quests for a specific user and enforce ownership-based security rules. The `userId` field within each quest document is redundant but crucial for Authorization Independence. It allows security rules to validate ownership without needing to perform expensive `get()` operations to check the parent user document.\n*   **Alerts, Achievements, and Calendar Events:** These entities follow the same pattern as Quests, residing in subcollections under the `/users/{userId}` document (`/users/{userId}/alerts/{alertId}`, `/users/{userId}/achievements/{achievementId}`, `/users/{userId}/calendarEvents/{calendarEventId}`). This ensures a consistent and secure way to manage user-specific data.\n\n**Authorization Independence and QAPs:**\n\n*   The structure facilitates Authorization Independence by avoiding hierarchical authorization dependencies. Each subcollection document (Quest, Alert, Achievement, CalendarEvent) contains the `userId`, allowing security rules to validate ownership based solely on the document's data and the `request.auth.uid`, without needing to `get()` data from parent documents.\n*   This design also supports the required QAPs (Rules are not Filters). Secure `list` operations are enabled because security rules can efficiently filter based on the `userId` present in each document, preventing the need to download and filter data on the client-side. For instance, a rule can easily ensure that a user can only list quests where `request.auth.uid == resource.data.userId`."
+  }
+}
