@@ -22,6 +22,9 @@ export default function AIPlannerPage() {
   const [showCalendar, setShowCalendar] = useState(false);
   const [showXPGain, setShowXPGain] = useState<{show: boolean, xp: number}>({show: false, xp: 0});
 
+  const [selectedDate, setSelectedDate] = useState<string | null>(initialUpcomingEvents[0]?.date || null);
+  const [selectedDay, setSelectedDay] = useState<string | null>(initialUpcomingEvents[0]?.day || null);
+
   const handleCompleteTask = (questId: string, questType: 'daily' | 'shopping') => {
     let questToUpdate: Quest | undefined;
     if (questType === 'daily') {
@@ -69,6 +72,11 @@ export default function AIPlannerPage() {
     };
     setDailyQuests(prev => [newQuest, ...prev]);
   };
+  
+  const handleDateSelect = (date: string, day: string) => {
+    setSelectedDate(date);
+    setSelectedDay(day);
+  };
 
 
   return (
@@ -81,6 +89,8 @@ export default function AIPlannerPage() {
           playerStats={playerStats}
           showCalendar={showCalendar}
           onToggleCalendar={() => setShowCalendar(prev => !prev)}
+          selectedDate={selectedDate}
+          selectedDay={selectedDay}
         />
         <ActiveMissions alerts={initialAlerts} />
         
@@ -90,6 +100,8 @@ export default function AIPlannerPage() {
           <QuestCalendar 
             upcomingEvents={initialUpcomingEvents}
             onClose={() => setShowCalendar(false)}
+            selectedDate={selectedDate}
+            onDateSelect={handleDateSelect}
           />
         )}
 

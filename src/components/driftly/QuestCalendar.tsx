@@ -1,5 +1,4 @@
 'use client';
-import { useState } from 'react';
 import type { UpcomingEvent } from '@/lib/types';
 import { Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,10 +7,11 @@ import { cn } from '@/lib/utils';
 interface QuestCalendarProps {
   upcomingEvents: UpcomingEvent[];
   onClose: () => void;
+  selectedDate: string | null;
+  onDateSelect: (date: string, day: string) => void;
 }
 
-export default function QuestCalendar({ upcomingEvents, onClose }: QuestCalendarProps) {
-  const [selectedDate, setSelectedDate] = useState<string | null>(upcomingEvents[0]?.date || null);
+export default function QuestCalendar({ upcomingEvents, onClose, selectedDate, onDateSelect }: QuestCalendarProps) {
 
   return (
     <div className="bg-gray-800 p-4 border-b border-gray-700">
@@ -26,7 +26,7 @@ export default function QuestCalendar({ upcomingEvents, onClose }: QuestCalendar
         {upcomingEvents.map((day, idx) => (
           <button
             key={idx}
-            onClick={() => setSelectedDate(day.date)}
+            onClick={() => onDateSelect(day.date, day.day)}
             className={cn(
               `relative p-3 rounded-xl transition text-left`,
               selectedDate === day.date 
