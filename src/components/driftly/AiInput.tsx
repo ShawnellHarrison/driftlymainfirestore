@@ -108,7 +108,7 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
             onClick={handleMicClick}
             className={cn(
               "text-white rounded-full w-8 h-8 transition shrink-0",
-              isRecording ? "bg-red-600 hover:bg-red-500" : "bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500"
+              isRecording ? "bg-red-600 hover:bg-red-500 animate-pulse" : "bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500"
             )}>
             <Mic className="w-4 h-4" />
           </Button>
