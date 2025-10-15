@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   collection,
   doc,
   query,
   where,
+  setDoc
 } from 'firebase/firestore';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 
@@ -22,6 +23,7 @@ import ActiveMissions from '@/components/driftly/ActiveMissions';
 import { Sparkles } from 'lucide-react';
 import AuthGuard from '@/components/auth/AuthGuard';
 import { useToast } from '@/hooks/use-toast';
+import { initialDailyQuests, initialShoppingQuests } from '@/lib/data';
 
 
 function AIPlanner() {
@@ -45,6 +47,33 @@ function AIPlanner() {
 
   const [selectedDate, setSelectedDate] = useState<string | null>(initialUpcomingEvents[0]?.date || null);
   const [selectedDay, setSelectedDay] = useState<string | null>(initialUpcomingEvents[0]?.day || null);
+
+  useEffect(() => {
+    // When the user is loaded and the player stats have been checked,
+    // if the playerStats don't exist, it means it's a new user.
+    // So, we create their initial data.
+    if (user && !isPlayerStatsLoading && !playerStats) {
+      const newUserDocRef = doc(firestore, 'users', user.uid);
+      const initialStats: PlayerStats = {
+        level: 1,
+        xp: 0,
+        xpToNext: 100,
+        streak: 0,
+        todayPoints: 0,
+        dailyGoal: 100,
+        rank: "Newbie"
+      };
+      setDoc(newUserDocRef, initialStats, { merge: true });
+
+      // Create initial quests for the new user
+      const userQuestsRef = collection(firestore, 'users', user.uid, 'quests');
+      [...initialDailyQuests, ...initialShoppingQuests].forEach(quest => {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { id, ...questData } = quest; // remove the static id
+        addDocumentNonBlocking(userQuestsRef, { ...questData, userId: user.uid });
+      });
+    }
+  }, [user, playerStats, isPlayerStatsLoading, firestore]);
 
   const handleCompleteTask = (questId: string) => {
     if (!user || !playerStats) return;
@@ -88,7 +117,7 @@ function AIPlanner() {
   const handleCreateQuest = (questIdea: string, audioDataUri?: string) => {
     if (!user || !questsCollectionRef) return;
     
-    const newQuest: Omit<Quest, 'id' | 'userId'> = {
+    const newQuest: Omit<Quest, 'id'> = {
       title: questIdea,
       type: audioDataUri ? 'voice' : 'note',
       xp: 25,
@@ -96,6 +125,7 @@ function AIPlanner() {
       completed: false,
       color: audioDataUri ? 'green' : 'purple',
       audioDataUri: audioDataUri,
+      userId: user.uid,
     };
     addDocumentNonBlocking(questsCollectionRef, newQuest);
   };
