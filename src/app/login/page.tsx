@@ -3,7 +3,8 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { useAuth, useUser, initiateAnonymousSignIn } from '@/firebase';
+import { useAuth, useUser } from '@/firebase';
+import { signInAnonymously } from 'firebase/auth';
 import { Sparkles } from 'lucide-react';
 
 export default function LoginPage() {
@@ -18,7 +19,9 @@ export default function LoginPage() {
   }, [user, isUserLoading, router]);
 
   const handleAnonymousSignIn = () => {
-    initiateAnonymousSignIn(auth);
+    if (auth) {
+      signInAnonymously(auth);
+    }
   };
 
   if (isUserLoading || user) {
@@ -33,7 +36,7 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 p-4">
       <div className="w-full max-w-sm text-center">
-        <h1 className="mb-4 text-5xl font-bold text-white font-headline">Driftly</h1>
+        <h1 className="mb-4 text-5xl font-bold text-white font-headline">Questify</h1>
         <p className="mb-8 text-lg text-purple-200">Gamify your life. Stay organized.</p>
         <div className="rounded-2xl bg-gray-900/50 p-8 shadow-2xl backdrop-blur-lg border border-purple-500/30">
           <h2 className="mb-6 text-2xl font-semibold text-white">Welcome</h2>

@@ -7,8 +7,12 @@ import {
   query,
   where,
   getDocs,
+  setDoc,
+  addDoc,
+  deleteDoc,
+  updateDoc
 } from 'firebase/firestore';
-import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 
 import { initialUpcomingEvents, initialAchievements, initialAlerts } from '@/lib/data';
 import type { Quest, PlayerStats, Alert, QuestType } from '@/lib/types';
@@ -74,17 +78,17 @@ function AIPlanner() {
         todayPoints: 0,
         dailyGoal: 100,
       };
-      setDocumentNonBlocking(newUserDocRef, initialStats, { merge: true });
+      setDoc(newUserDocRef, initialStats, { merge: true });
 
       const userQuestsRef = collection(firestore, 'users', user.uid, 'quests');
       [...initialDailyQuests, ...initialShoppingQuests].forEach(quest => {
         const { ...questData } = quest; 
-        addDocumentNonBlocking(userQuestsRef, { ...questData, userId: user.uid });
+        addDoc(userQuestsRef, { ...questData, userId: user.uid });
       });
 
       const userAlertsRef = collection(firestore, 'users', user.uid, 'alerts');
       initialAlerts.forEach(alert => {
-        addDocumentNonBlocking(userAlertsRef, { ...alert, userId: user.uid });
+        addDoc(userAlertsRef, { ...alert, userId: user.uid });
       });
     }
   }, [user, playerStats, isPlayerStatsLoading, firestore]);
@@ -97,7 +101,7 @@ function AIPlanner() {
   
     if (questToUpdate) {
       const questDocRef = doc(firestore, 'users', user.uid, 'quests', questId);
-      updateDocumentNonBlocking(questDocRef, { completed: true });
+      updateDoc(questDocRef, { completed: true });
   
       const userDocRef = doc(firestore, 'users', user.uid);
       let newXp = playerStats.xp + questToUpdate.xpReward;
@@ -116,7 +120,7 @@ function AIPlanner() {
         });
       }
   
-      updateDocumentNonBlocking(userDocRef, { 
+      updateDoc(userDocRef, { 
         xp: newXp, 
         todayPoints: newTodayPoints,
         level: newLevel,
@@ -162,7 +166,7 @@ function AIPlanner() {
       }
     }
 
-    addDocumentNonBlocking(questsCollectionRef, newQuest);
+    addDoc(questsCollectionRef, newQuest);
   };
   
   const handleDateSelect = (date: string, day: string) => {
@@ -173,8 +177,8 @@ function AIPlanner() {
   const handleDeleteAllQuests = async () => {
     if (!questsCollectionRef) return;
     const querySnapshot = await getDocs(questsCollectionRef);
-    querySnapshot.forEach((doc) => {
-      deleteDocumentNonBlocking(doc.ref);
+    querySnapshot.forEach((docSnapshot) => {
+      deleteDoc(doc(questsCollectionRef, docSnapshot.id));
     });
     toast({
       title: 'All quests deleted!',
