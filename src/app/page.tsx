@@ -147,9 +147,11 @@ function AIPlanner() {
         xpReward: 25,
         description: audioDataUri ? 'Voice Quest' : 'Newly created quest',
         completed: false,
-        audioDataUri: audioDataUri,
         userId: user.uid,
       };
+      if (audioDataUri) {
+        newQuest.audioDataUri = audioDataUri;
+      }
     }
 
     addDocumentNonBlocking(questsCollectionRef, newQuest);
