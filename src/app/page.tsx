@@ -3,14 +3,14 @@
 import React, { useState } from 'react';
 import { initialPlayerStats, initialAlerts, initialUpcomingEvents, initialAchievements, initialDailyQuests, initialShoppingQuests } from '@/lib/data';
 import type { Quest, PlayerStats } from '@/lib/types';
-import Header from '@/components/questify/Header';
-import AchievementsBar from '@/components/questify/AchievementsBar';
-import QuestCalendar from '@/components/questify/QuestCalendar';
-import AiInput from '@/components/questify/AiInput';
-import AiSuggestion from '@/components/questify/AiSuggestion';
-import QuestList from '@/components/questify/QuestList';
-import XpGainToast from '@/components/questify/XpGainToast';
-import ActiveMissions from '@/components/questify/ActiveMissions';
+import Header from '@/components/driftly/Header';
+import AchievementsBar from '@/components/driftly/AchievementsBar';
+import QuestCalendar from '@/components/driftly/QuestCalendar';
+import AiInput from '@/components/driftly/AiInput';
+import AiSuggestion from '@/components/driftly/AiSuggestion';
+import QuestList from '@/components/driftly/QuestList';
+import XpGainToast from '@/components/driftly/XpGainToast';
+import ActiveMissions from '@/components/driftly/ActiveMissions';
 import { Sparkles } from 'lucide-react';
 
 export default function AIPlannerPage() {

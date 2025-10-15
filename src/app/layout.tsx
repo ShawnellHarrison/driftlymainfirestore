@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: 'Questify',
+  title: 'Driftly',
   description: 'Gamify your life.',
 };
 
