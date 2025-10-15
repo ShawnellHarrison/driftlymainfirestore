@@ -24,7 +24,6 @@ import { Sparkles } from 'lucide-react';
 import AuthGuard from '@/components/auth/AuthGuard';
 import { useToast } from '@/hooks/use-toast';
 import { initialDailyQuests, initialShoppingQuests } from '@/lib/data';
-import AiQuestGenerator from '@/components/driftly/AiQuestGenerator';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,6 +34,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { GenerateNewQuestOutput } from '@/ai/flows/generate-new-quest';
 
 
 function AIPlanner() {
@@ -75,7 +75,7 @@ function AIPlanner() {
 
       const userQuestsRef = collection(firestore, 'users', user.uid, 'quests');
       [...initialDailyQuests, ...initialShoppingQuests].forEach(quest => {
-        const { id, ...questData } = quest; 
+        const { ...questData } = quest; 
         addDocumentNonBlocking(userQuestsRef, { ...questData, userId: user.uid });
       });
     }
@@ -120,18 +120,38 @@ function AIPlanner() {
     }
   };
 
-  const handleCreateQuest = (questTitle: string, audioDataUri?: string) => {
+  const handleCreateQuest = (questTitle: string, audioDataUri?: string, aiResult?: GenerateNewQuestOutput) => {
     if (!user || !questsCollectionRef) return;
     
-    const newQuest: Omit<Quest, 'id'> = {
-      title: questTitle,
-      type: audioDataUri ? 'voice' : 'note',
-      xpReward: 25,
-      description: audioDataUri ? 'Voice Quest' : 'Newly created quest',
-      completed: false,
-      audioDataUri: audioDataUri,
-      userId: user.uid,
-    };
+    let newQuest: Omit<Quest, 'id'>;
+
+    if (aiResult) {
+      const questDetails = `Subtasks: ${aiResult.subtasks.join(', ')}. Difficulty: ${aiResult.difficulty}.`;
+      newQuest = {
+        title: aiResult.questName,
+        type: 'daily', // Or determine based on context
+        xpReward: aiResult.experiencePoints,
+        description: questDetails,
+        deadline: aiResult.deadline,
+        completed: false,
+        userId: user.uid,
+      };
+      toast({
+        title: '✨ AI Quest Generated! ✨',
+        description: `"${aiResult.questName}" has been added.`,
+      });
+    } else {
+      newQuest = {
+        title: questTitle,
+        type: audioDataUri ? 'voice' : 'note',
+        xpReward: 25,
+        description: audioDataUri ? 'Voice Quest' : 'Newly created quest',
+        completed: false,
+        audioDataUri: audioDataUri,
+        userId: user.uid,
+      };
+    }
+
     addDocumentNonBlocking(questsCollectionRef, newQuest);
   };
   
@@ -195,8 +215,6 @@ function AIPlanner() {
 
         <AiInput onCreateQuest={handleCreateQuest} />
         
-        <AiQuestGenerator onCreateQuest={handleCreateQuest} />
-
         {allQuests.length > 0 && <AiSuggestion quests={allQuests} playerStats={playerStats} />}
 
         <div className="p-4">
