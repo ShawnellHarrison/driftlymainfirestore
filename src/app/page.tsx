@@ -55,14 +55,13 @@ function AIPlanner() {
     // So, we create their initial data.
     if (user && !isPlayerStatsLoading && !playerStats) {
       const newUserDocRef = doc(firestore, 'users', user.uid);
-      const initialStats: PlayerStats = {
+      const initialStats: Omit<PlayerStats, 'rank'> = {
         level: 1,
         xp: 0,
         xpToNext: 100,
         streak: 0,
         todayPoints: 0,
         dailyGoal: 100,
-        rank: "Newbie"
       };
       setDoc(newUserDocRef, initialStats, { merge: true });
 

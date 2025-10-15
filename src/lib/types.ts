@@ -7,7 +7,7 @@ export interface PlayerStats {
   streak: number;
   todayPoints: number;
   dailyGoal: number;
-  rank: string;
+  rank?: string;
 }
 
 export interface Alert {

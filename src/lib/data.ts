@@ -8,7 +8,6 @@ export const initialPlayerStats: PlayerStats = {
   streak: 5,
   todayPoints: 85,
   dailyGoal: 100,
-  rank: "Top 15%"
 };
 
 export const initialAlerts: Alert[] = [
@@ -33,7 +32,7 @@ export const initialAchievements: Achievement[] = [
 
 // This is a sample audio file encoded as a data URI.
 // In a real application, you would record the audio from the user's microphone.
-const sampleAudio = "data:audio/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKhAAJ9hY4QoYATwEAAAAAAACfQ3ZzaVRlcm1Vbml0RAAAAAAAAB9DdmVyc2lvblRpbWVMaW5lVHJhY3MajorQ3ZzaVRlcm1Vbml0VGltZWNvZGVTY2FsZQAAAAAAAAAAJu53aWR0aECYgGHIgY5WcnZzaVRlcm1Vbml0RAAAgAAAAB9DdmVyc2lvblRpbWVMaW5lVHJhY3OAAAAAAACAgICAgICAgIA1DdmVyc2lvblRpbWVMaW5lVHJhY3NfQ3ZlcnNpb25UaW1lTGluZVRyYWNrc19MYXN0VHJhY2tJRAAAgICAADdDdmVyc2lvblRpbWVMaW5lVHJhY2tzX0N2ZXJzaW9uVGltZUxpbmVUcmFja3NfTGFzdFRyYWNrSUQAgIAAADhDdmVyc2lvblRpbWVMaW5lVHJhY2tzX0N2ZXJzaW9uVGltZUxpbmVUcmFja3NfTGFzdFRyYWNrSUQAAAAAAAAAOCdDdmVyc2lvblRpbWVMaW5lVHJhY2tzX0N2ZXJzaW9uVGltZUxpbmVUcmFja3NfTGFzdFRyYWNrSUQAgICAADY2Q3ZlcnNpb25UaW1lTGluZVRyYWNrc19DdmVyc2lvblRpbWVMaW5lVHJhY2tzX0xhc3RUcmFja0lEAG23vViLgQCGk3ZpZGVvQ المستقرة compressureLevelGAA"
+const sampleAudio = "data:audio/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKhAAJ9hY4QoYATwEAAAAAAACfQ3ZzaVRlcm1Vbml0RAAAAAAAAB9DdmVyc2lvblRpbWVMaW5lVHJhY3MajorQ3ZzaVRlcm1Vbml0VGltZWNvZGVTY2FsZQAAAAAAAAAAJu53aWR0aECYgGHIgY5WcnZzaVRlcm1Vbml0RAAAgAAAAB9DdmVyc2lvblRpbWVMaW5lVHJhY3OAAAAAAACAgICAgICAgIA1DdmVyc2lvblRpbWVMaW5lVHJhY3NfQ3ZlcnNpb25UaW1lTGluZVRyYWNrc19MYXN0VHJhY2tJRAAAgICAADdDdmVyc2lvblRpbWVMaW5lVHJhY3tzX0N2ZXJzaW9uVGltZUxpbmVUcmFja3NfTGFzdFRyYWNrSUQAgIAAADhDdmVyc2lvblRpbWVMaW5lVHJhY3tzX0N2ZXJzaW9uVGltZUxpbmVUcmFja3NfTGFzdFRyYWNrSUQAAAAAAAAAOCdDdmVyc2lvblRpbWVMaW5lVHJhY3tzX0N2ZXJzaW9uVGltZUxpbmVUcmFja3NfTGFzdFRyYWNrSUQAgICAADY2Q3ZlcnNpb25UaW1lTGluZVRyYWNrc19DdmVyc2lvblRpbWVMaW5lVHJhY2tzX0xhc3RUcmFja0lEAG23vViLgQCGk3ZpZGVvQ المستقرة compressureLevelGAA"
 
 export const initialDailyQuests: Quest[] = [
   {
@@ -44,6 +43,7 @@ export const initialDailyQuests: Quest[] = [
     details: 'Note quest • No time limit',
     completed: false,
     color: 'purple',
+    userId: ''
   },
   {
     id: 'dq2',
@@ -54,6 +54,7 @@ export const initialDailyQuests: Quest[] = [
     completed: false,
     color: 'green',
     audioDataUri: sampleAudio,
+    userId: ''
   }
 ];
 
@@ -66,5 +67,6 @@ export const initialShoppingQuests: Quest[] = [
     details: 'Shopping item detected',
     completed: false,
     color: 'emerald',
+    userId: ''
   }
 ];

@@ -5,7 +5,17 @@ interface PlayerStatsGridProps {
   stats: PlayerStats;
 }
 
+const getRank = (level: number): string => {
+  if (level < 2) return "Newbie";
+  if (level < 5) return "Apprentice";
+  if (level < 10) return "Adept";
+  if (level < 15) return "Expert";
+  return "Master";
+};
+
 export default function PlayerStatsGrid({ stats }: PlayerStatsGridProps) {
+  const rank = getRank(stats.level);
+  
   return (
     <div className="grid grid-cols-3 gap-2 font-body">
       <div className="bg-orange-500/20 backdrop-blur-sm rounded-lg p-2 border border-orange-400/30">
@@ -27,7 +37,7 @@ export default function PlayerStatsGrid({ stats }: PlayerStatsGridProps) {
           <Trophy className="w-4 h-4 text-yellow-400" />
           <span className="text-xs font-semibold text-purple-200">Rank</span>
         </div>
-        <div className="text-center text-xl font-bold">{stats.rank}</div>
+        <div className="text-center text-xl font-bold">{rank}</div>
       </div>
     </div>
   );
