@@ -6,9 +6,8 @@ import {
   doc,
   query,
   where,
-  setDoc
 } from 'firebase/firestore';
-import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase';
 
 import { initialAlerts, initialUpcomingEvents, initialAchievements } from '@/lib/data';
 import type { Quest, PlayerStats } from '@/lib/types';
@@ -42,7 +41,6 @@ function AIPlanner() {
   const { data: dailyQuests, isLoading: isDailyQuestsLoading } = useCollection<Quest>(dailyQuestsQuery);
   const { data: shoppingQuests, isLoading: isShoppingQuestsLoading } = useCollection<Quest>(shoppingQuestsQuery);
   
-  const [aiSuggestion, setAiSuggestion] = useState(true);
   const [showCalendar, setShowCalendar] = useState(false);
   const [showXPGain, setShowXPGain] = useState<{show: boolean, xp: number}>({show: false, xp: 0});
 
@@ -63,7 +61,7 @@ function AIPlanner() {
         todayPoints: 0,
         dailyGoal: 100,
       };
-      setDoc(newUserDocRef, initialStats, { merge: true });
+      setDocumentNonBlocking(newUserDocRef, initialStats, { merge: true });
 
       // Create initial quests for the new user
       const userQuestsRef = collection(firestore, 'users', user.uid, 'quests');
@@ -117,7 +115,7 @@ function AIPlanner() {
   const handleCreateQuest = (questIdea: string, audioDataUri?: string) => {
     if (!user || !questsCollectionRef) return;
     
-    const newQuest: Omit<Quest, 'id'> = {
+    const newQuest: Omit<Quest, 'id' | 'xp' | 'details' | 'color'> & {xp: number, details: string, color: 'purple' | 'green'} = {
       title: questIdea,
       type: audioDataUri ? 'voice' : 'note',
       xp: 25,
@@ -145,6 +143,8 @@ function AIPlanner() {
       </div>
     );
   }
+
+  const allQuests = [...(dailyQuests || []), ...(shoppingQuests || [])];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 p-4 font-body">
@@ -176,7 +176,7 @@ function AIPlanner() {
         
         <AiQuestGenerator onCreateQuest={handleCreateQuest} />
 
-        {aiSuggestion && <AiSuggestion onSkip={() => setAiSuggestion(false)} />}
+        {allQuests.length > 0 && <AiSuggestion quests={allQuests} playerStats={playerStats} />}
 
         <div className="p-4">
           <QuestList 
