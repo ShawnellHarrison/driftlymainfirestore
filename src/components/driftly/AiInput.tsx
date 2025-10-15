@@ -1,18 +1,23 @@
 'use client';
 import { useState, useRef } from 'react';
-import { Sparkles, Plus } from 'lucide-react';
+import { Sparkles, Plus, Mic } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 interface AiInputProps {
-  onCreateQuest: (questIdea: string) => void;
+  onCreateQuest: (questIdea: string, audioDataUri?: string) => void;
 }
 
 export default function AiInput({ onCreateQuest }: AiInputProps) {
   const [inputFocused, setInputFocused] = useState(false);
   const [questIdea, setQuestIdea] = useState('');
+  const [isRecording, setIsRecording] = useState(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,6 +25,45 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
       onCreateQuest(questIdea.trim());
       setQuestIdea('');
       inputRef.current?.blur();
+    }
+  };
+
+  const handleMicClick = async () => {
+    if (isRecording) {
+      mediaRecorderRef.current?.stop();
+      setIsRecording(false);
+    } else {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorderRef.current = new MediaRecorder(stream);
+        audioChunksRef.current = [];
+
+        mediaRecorderRef.current.ondataavailable = event => {
+          audioChunksRef.current.push(event.data);
+        };
+
+        mediaRecorderRef.current.onstop = () => {
+          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+          const reader = new FileReader();
+          reader.readAsDataURL(audioBlob);
+          reader.onloadend = () => {
+            const base64Audio = reader.result as string;
+            onCreateQuest('New Voice Quest', base64Audio);
+          };
+          stream.getTracks().forEach(track => track.stop());
+        };
+
+        mediaRecorderRef.current.start();
+        setIsRecording(true);
+        toast({ title: 'Recording...', description: 'Click the mic again to stop.' });
+      } catch (error) {
+        console.error('Error accessing microphone:', error);
+        toast({
+          variant: 'destructive',
+          title: 'Microphone Error',
+          description: 'Could not access the microphone.',
+        });
+      }
     }
   };
 
@@ -41,6 +85,16 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
             value={questIdea}
             onChange={(e) => setQuestIdea(e.target.value)}
           />
+          <Button 
+            type="button"
+            size="icon"
+            onClick={handleMicClick}
+            className={cn(
+              "text-white rounded-full w-8 h-8 transition shrink-0",
+              isRecording ? "bg-red-600 hover:bg-red-500" : "bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500"
+            )}>
+            <Mic className="w-4 h-4" />
+          </Button>
           <Button 
             type="submit"
             size="icon"

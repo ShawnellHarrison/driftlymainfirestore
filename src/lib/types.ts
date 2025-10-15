@@ -43,4 +43,5 @@ export interface Quest {
   details: string;
   completed: boolean;
   color: 'purple' | 'green' | 'emerald';
+  audioDataUri?: string;
 }

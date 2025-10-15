@@ -4,6 +4,10 @@ import { Calendar, MessageSquare, MoreHorizontal, Mic, ShoppingCart } from 'luci
 import type { Quest } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { transcribeAudio } from '@/ai/flows/transcribe-audio';
+import { useToast } from '@/hooks/use-toast';
+import { useState } from 'react';
+
 
 interface QuestItemProps {
   quest: Quest;
@@ -28,8 +32,33 @@ const colorConfig = {
   }
 };
 
-const ActionButtons = ({ type }: { type: Quest['type'] }) => {
-  switch (type) {
+const ActionButtons = ({ quest }: { quest: Quest }) => {
+  const { toast } = useToast();
+  const [isTranscribing, setIsTranscribing] = useState(false);
+
+  const handleTranscribe = async () => {
+    if (quest.audioDataUri) {
+      setIsTranscribing(true);
+      try {
+        const { transcription } = await transcribeAudio({ audioDataUri: quest.audioDataUri });
+        toast({
+          title: 'Transcription',
+          description: transcription,
+        });
+      } catch (error) {
+        toast({
+          variant: "destructive",
+          title: 'Error',
+          description: 'Failed to transcribe audio.',
+        });
+        console.error(error);
+      } finally {
+        setIsTranscribing(false);
+      }
+    }
+  };
+
+  switch (quest.type) {
     case 'note':
       return (
         <>
@@ -46,12 +75,23 @@ const ActionButtons = ({ type }: { type: Quest['type'] }) => {
     case 'voice':
        return (
         <>
-          <Button className="flex items-center gap-1 text-xs bg-green-500/20 text-green-400 px-3 py-1.5 rounded-full hover:bg-green-500/30 transition border border-green-500/30 h-auto">
+          <Button className="flex items-center gap-1 text-xs bg-green-500/20 text-green-400 px-3 py-1.5 rounded-full hover:bg-green-500/30 transition border border-green-500/30 h-auto"
+            onClick={() => {
+              if (quest.audioDataUri) {
+                const audio = new Audio(quest.audioDataUri);
+                audio.play();
+              }
+            }}
+          >
             <Mic className="w-3 h-3" />
             Play
           </Button>
-          <Button className="flex items-center gap-1 text-xs bg-gray-700 text-gray-400 px-3 py-1.5 rounded-full hover:bg-gray-600 transition h-auto">
-            Transcribe
+          <Button 
+            className="flex items-center gap-1 text-xs bg-gray-700 text-gray-400 px-3 py-1.5 rounded-full hover:bg-gray-600 transition h-auto"
+            onClick={handleTranscribe}
+            disabled={isTranscribing}
+          >
+            {isTranscribing ? 'Transcribing...' : 'Transcribe'}
           </Button>
         </>
       );
@@ -97,7 +137,7 @@ export default function QuestItem({ quest, onComplete }: QuestItemProps) {
         </Button>
       </div>
       <div className="flex gap-2 mt-3">
-        <ActionButtons type={quest.type} />
+        <ActionButtons quest={quest} />
       </div>
     </div>
   );

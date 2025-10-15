@@ -55,21 +55,21 @@ export default function AIPlannerPage() {
     }
   };
 
-  const handleCreateQuest = (questIdea: string) => {
-    // In a real app, this would call the AI to generate a quest.
-    // For now, we'll add a placeholder quest.
+  const handleCreateQuest = (questIdea: string, audioDataUri?: string) => {
     console.log('Creating quest for:', questIdea);
     const newQuest: Quest = {
       id: `dq-${Date.now()}`,
       title: questIdea,
-      type: 'note',
+      type: audioDataUri ? 'voice' : 'note',
       xp: 25,
-      details: 'Newly created quest',
+      details: audioDataUri ? 'Voice Quest' : 'Newly created quest',
       completed: false,
-      color: 'purple',
+      color: audioDataUri ? 'green' : 'purple',
+      audioDataUri: audioDataUri,
     };
     setDailyQuests(prev => [newQuest, ...prev]);
   };
+
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 p-4 font-body">
