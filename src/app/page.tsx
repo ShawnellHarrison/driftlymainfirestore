@@ -11,6 +11,7 @@ import AiSuggestion from '@/components/questify/AiSuggestion';
 import QuestList from '@/components/questify/QuestList';
 import XpGainToast from '@/components/questify/XpGainToast';
 import ActiveMissions from '@/components/questify/ActiveMissions';
+import { Sparkles } from 'lucide-react';
 
 export default function AIPlannerPage() {
   const [playerStats, setPlayerStats] = useState<PlayerStats>(initialPlayerStats);
