@@ -64,6 +64,8 @@ export function useDoc<T = any>(
       (snapshot: DocumentSnapshot<DocumentData>) => {
         if (snapshot.exists()) {
           setData({ ...(snapshot.data() as T), id: snapshot.id });
+          setError(null);
+          setIsLoading(false);
         } else {
           // Document does not exist
           if (seedFn) {
@@ -75,16 +77,19 @@ export function useDoc<T = any>(
                   requestResourceData: initialData
               });
               setError(contextualError);
+              setIsLoading(false); // Ensure loading is false on seed error
               errorEmitter.emit('permission-error', contextualError);
             });
-            // Optimistically set the data
+            // Optimistically set the data and finish loading
             setData({ ...initialData, id: memoizedDocRef.id });
+            setError(null);
+            setIsLoading(false);
           } else {
-            setData(null);
+            setData(null); // No seed function, so no data
+            setError(null);
+            setIsLoading(false);
           }
         }
-        setError(null);
-        setIsLoading(false);
       },
       (err: FirestoreError) => {
         const contextualError = new FirestorePermissionError({
@@ -102,7 +107,7 @@ export function useDoc<T = any>(
     );
 
     return () => unsubscribe();
-  }, [memoizedDocRef]); // Re-run if the memoizedDocRef changes. DO NOT ADD seedFn here.
+  }, [memoizedDocRef, seedFn]); // Re-run if the memoizedDocRef changes.
 
   if(memoizedDocRef && !memoizedDocRef.__memo) {
     throw new Error('DocumentReference passed to useDoc was not properly memoized using useMemoFirebase. This will cause infinite render loops.');
