@@ -21,11 +21,13 @@ import XpGainToast from '@/components/driftly/XpGainToast';
 import ActiveMissions from '@/components/driftly/ActiveMissions';
 import { Sparkles } from 'lucide-react';
 import AuthGuard from '@/components/auth/AuthGuard';
+import { useToast } from '@/hooks/use-toast';
 
 
 function AIPlanner() {
   const { user } = useUser();
   const firestore = useFirestore();
+  const { toast } = useToast();
 
   const userDocRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
   const { data: playerStats, isLoading: isPlayerStatsLoading } = useDoc<PlayerStats>(userDocRef);
@@ -45,20 +47,39 @@ function AIPlanner() {
   const [selectedDay, setSelectedDay] = useState<string | null>(initialUpcomingEvents[0]?.day || null);
 
   const handleCompleteTask = (questId: string) => {
-    if (!user) return;
-
+    if (!user || !playerStats) return;
+  
     const allQuests = [...(dailyQuests || []), ...(shoppingQuests || [])];
     const questToUpdate = allQuests.find(q => q.id === questId);
-
-    if (questToUpdate && playerStats) {
+  
+    if (questToUpdate) {
       const questDocRef = doc(firestore, 'users', user.uid, 'quests', questId);
       updateDocumentNonBlocking(questDocRef, { completed: true });
-
+  
       const userDocRef = doc(firestore, 'users', user.uid);
-      const newXp = playerStats.xp + questToUpdate.xp;
+      let newXp = playerStats.xp + questToUpdate.xp;
       const newTodayPoints = playerStats.todayPoints + questToUpdate.xp;
-      updateDocumentNonBlocking(userDocRef, { xp: newXp, todayPoints: newTodayPoints });
-
+      let newLevel = playerStats.level;
+      let newXpToNext = playerStats.xpToNext;
+  
+      if (newXp >= newXpToNext) {
+        newLevel += 1;
+        newXp = newXp - newXpToNext; // Carry over remaining XP
+        newXpToNext = Math.floor(newXpToNext * 1.5); // Increase XP for next level
+  
+        toast({
+          title: '🎉 Level Up! 🎉',
+          description: `You've reached Level ${newLevel}!`,
+        });
+      }
+  
+      updateDocumentNonBlocking(userDocRef, { 
+        xp: newXp, 
+        todayPoints: newTodayPoints,
+        level: newLevel,
+        xpToNext: newXpToNext,
+      });
+  
       setShowXPGain({show: true, xp: questToUpdate.xp});
       setTimeout(() => setShowXPGain({show: false, xp: 0}), 2000);
     }
@@ -67,7 +88,7 @@ function AIPlanner() {
   const handleCreateQuest = (questIdea: string, audioDataUri?: string) => {
     if (!user || !questsCollectionRef) return;
     
-    const newQuest: Omit<Quest, 'id'> = {
+    const newQuest: Omit<Quest, 'id' | 'userId'> = {
       title: questIdea,
       type: audioDataUri ? 'voice' : 'note',
       xp: 25,
@@ -75,7 +96,6 @@ function AIPlanner() {
       completed: false,
       color: audioDataUri ? 'green' : 'purple',
       audioDataUri: audioDataUri,
-      userId: user.uid,
     };
     addDocumentNonBlocking(questsCollectionRef, newQuest);
   };
