@@ -7,7 +7,16 @@ interface ActiveMissionsProps {
   alerts: Alert[];
 }
 
+const MAX_ALERTS_DISPLAYED = 2;
+
 export default function ActiveMissions({ alerts }: ActiveMissionsProps) {
+  const visibleAlerts = alerts.slice(0, MAX_ALERTS_DISPLAYED);
+  const hiddenAlertsCount = alerts.length - visibleAlerts.length;
+
+  if (alerts.length === 0) {
+    return null; // Don't render the component if there are no alerts
+  }
+
   return (
     <div className="px-6 pb-6 text-white relative z-10 -mt-2">
       <div className="bg-white/10 backdrop-blur-sm rounded-xl p-3">
@@ -19,7 +28,7 @@ export default function ActiveMissions({ alerts }: ActiveMissionsProps) {
           <span className="text-xs bg-red-500 text-white px-2 py-0.5 rounded-full">{alerts.length}</span>
         </div>
         <div className="space-y-2">
-          {alerts.map(alert => (
+          {visibleAlerts.map(alert => (
             <motion.div
               key={alert.id}
               className="flex items-center gap-2 text-sm bg-white/5 rounded-lg p-2 font-body cursor-pointer"
@@ -35,6 +44,11 @@ export default function ActiveMissions({ alerts }: ActiveMissionsProps) {
             </motion.div>
           ))}
         </div>
+        {hiddenAlertsCount > 0 && (
+          <p className="text-xs text-gray-400 text-center mt-2">
+            + {hiddenAlertsCount} more mission{hiddenAlertsCount > 1 ? 's' : ''}
+          </p>
+        )}
       </div>
     </div>
   );
