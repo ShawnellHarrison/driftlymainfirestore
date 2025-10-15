@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { transcribeAudio } from '@/ai/flows/transcribe-audio';
 
 interface AiInputProps {
   onCreateQuest: (questIdea: string, audioDataUri?: string) => void;
@@ -46,9 +47,25 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
           const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
           const reader = new FileReader();
           reader.readAsDataURL(audioBlob);
-          reader.onloadend = () => {
+          reader.onloadend = async () => {
             const base64Audio = reader.result as string;
-            onCreateQuest('New Voice Quest', base64Audio);
+            toast({ title: 'Transcribing...', description: 'Please wait.' });
+            try {
+              const { transcription } = await transcribeAudio({ audioDataUri: base64Audio });
+              onCreateQuest(transcription, base64Audio);
+              toast({
+                title: 'Voice Quest Created!',
+                description: `"${transcription}"`,
+              });
+            } catch (error) {
+              console.error('Transcription error:', error);
+              toast({
+                variant: 'destructive',
+                title: 'Transcription Failed',
+                description: 'Could not transcribe the audio. Quest created with a default title.',
+              });
+              onCreateQuest('New Voice Quest', base64Audio);
+            }
           };
           stream.getTracks().forEach(track => track.stop());
         };
