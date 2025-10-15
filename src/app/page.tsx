@@ -76,13 +76,13 @@ function AIPlanner() {
 
 
   const questsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'quests') : null, [firestore, user]);
-  const dailyQuestsQuery = useMemoFirebase(() => questsCollectionRef ? query(questsCollectionRef, where('type', 'in', ['note', 'voice', 'daily'])) : null, [questsCollectionRef]);
+  const allQuestsQuery = useMemoFirebase(() => questsCollectionRef, [questsCollectionRef]);
   const shoppingQuestsQuery = useMemoFirebase(() => questsCollectionRef ? query(questsCollectionRef, where('type', '==', 'shopping')) : null, [questsCollectionRef]);
   
   const alertsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'alerts') : null, [firestore, user]);
   const { data: alerts, isLoading: isAlertsLoading } = useCollection<Alert>(alertsCollectionRef);
 
-  const { data: dailyQuests, isLoading: isDailyQuestsLoading } = useCollection<Quest>(dailyQuestsQuery);
+  const { data: allQuests, isLoading: isAllQuestsLoading } = useCollection<Quest>(allQuestsQuery);
   const { data: shoppingQuests, isLoading: isShoppingQuestsLoading } = useCollection<Quest>(shoppingQuestsQuery);
   
   const [showCalendar, setShowCalendar] = useState(false);
@@ -95,9 +95,8 @@ function AIPlanner() {
 
 
   const handleCompleteTask = (questId: string) => {
-    if (!user || !playerStats) return;
+    if (!user || !playerStats || !allQuests) return;
   
-    const allQuests = [...(dailyQuests || []), ...(shoppingQuests || [])];
     const questToUpdate = allQuests.find(q => q.id === questId);
   
     if (questToUpdate) {
@@ -190,7 +189,7 @@ function AIPlanner() {
     setShowDeleteConfirm(false);
   };
 
-  const isLoading = isPlayerStatsLoading || isDailyQuestsLoading || isShoppingQuestsLoading || isAlertsLoading;
+  const isLoading = isPlayerStatsLoading || isAllQuestsLoading || isShoppingQuestsLoading || isAlertsLoading;
 
   if (isLoading || !playerStats) {
      return (
@@ -201,8 +200,7 @@ function AIPlanner() {
     );
   }
 
-  const allQuests = [...(dailyQuests || []), ...(shoppingQuests || [])];
-  const allOtherQuests = dailyQuests || [];
+  const otherQuests = allQuests?.filter(q => q.type !== 'shopping') || [];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 p-4 font-body">
@@ -233,12 +231,12 @@ function AIPlanner() {
 
         <AiInput onCreateQuest={handleCreateQuest} />
         
-        {allQuests.length > 0 && <AiSuggestion quests={allQuests} playerStats={playerStats} />}
+        {allQuests && allQuests.length > 0 && <AiSuggestion quests={allQuests} playerStats={playerStats} />}
 
         <div className="p-4">
           <QuestList 
             title="All Quests"
-            quests={allOtherQuests}
+            quests={otherQuests}
             icon="daily"
             onCompleteTask={handleCompleteTask}
             allowFiltering={true}
