@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { transcribeAudio } from '@/ai/flows/transcribe-audio';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 
 
 interface QuestItemProps {
@@ -115,7 +116,13 @@ export default function QuestItem({ quest, onComplete }: QuestItemProps) {
   }
 
   return (
-    <div className={cn("bg-gradient-to-r from-gray-800 to-gray-900 border-2 border-gray-700 rounded-xl p-4 transition group cursor-pointer", colors.hover)}>
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: -20, scale: 0.9 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.9 }}
+      transition={{ duration: 0.3, ease: 'easeOut' }}
+      className={cn("bg-gradient-to-r from-gray-800 to-gray-900 border-2 border-gray-700 rounded-xl p-4 transition group cursor-pointer", colors.hover)}>
       <div className="flex items-start gap-3">
         <input 
           type="checkbox" 
@@ -139,6 +146,6 @@ export default function QuestItem({ quest, onComplete }: QuestItemProps) {
       <div className="flex gap-2 mt-3">
         <ActionButtons quest={quest} />
       </div>
-    </div>
+    </motion.div>
   );
 }

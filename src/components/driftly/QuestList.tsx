@@ -4,6 +4,7 @@ import { ChevronDown, ChevronRight, Target, ShoppingCart } from 'lucide-react';
 import QuestItem from './QuestItem';
 import type { Quest } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { AnimatePresence } from 'framer-motion';
 
 interface QuestListProps {
   title: string;
@@ -52,9 +53,11 @@ export default function QuestList({ title, quests, icon, onCompleteTask }: Quest
       
       {isExpanded && (
         <div className="space-y-3">
-          {quests.map(quest => (
-            <QuestItem key={quest.id} quest={quest} onComplete={() => onCompleteTask(quest.id)} />
-          ))}
+          <AnimatePresence>
+            {quests.map(quest => (
+              <QuestItem key={quest.id} quest={quest} onComplete={() => onCompleteTask(quest.id)} />
+            ))}
+          </AnimatePresence>
         </div>
       )}
     </div>
