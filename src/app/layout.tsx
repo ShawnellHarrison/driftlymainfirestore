@@ -6,6 +6,7 @@ import { FirebaseClientProvider } from '@/firebase/client-provider';
 export const metadata: Metadata = {
   title: 'Questify',
   description: 'Gamify your life.',
+  manifest: '/manifest.json',
 };
 
 export default function RootLayout({
