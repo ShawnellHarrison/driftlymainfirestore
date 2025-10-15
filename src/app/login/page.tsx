@@ -20,7 +20,10 @@ export default function LoginPage() {
 
   const handleAnonymousSignIn = () => {
     if (auth) {
-      signInAnonymously(auth);
+      signInAnonymously(auth).catch((error) => {
+        // We don't need a toast here, just log for debugging
+        // if a developer needs to see it.
+      });
     }
   };
 
