@@ -7,7 +7,6 @@ import {
   query,
   where,
   getDocs,
-  setDoc,
   addDoc,
   deleteDoc,
   updateDoc
@@ -47,7 +46,33 @@ function AIPlanner() {
   const { toast } = useToast();
 
   const userDocRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
-  const { data: playerStats, isLoading: isPlayerStatsLoading } = useDoc<PlayerStats>(userDocRef);
+  
+  const { data: playerStats, isLoading: isPlayerStatsLoading } = useDoc<PlayerStats>(userDocRef, () => {
+    // This function will only run if the document doesn't exist.
+    const initialStats: PlayerStats = {
+      level: 1,
+      xp: 0,
+      xpToNext: 100,
+      streak: 0,
+      todayPoints: 0,
+      dailyGoal: 100,
+    };
+
+    if (user) {
+        const userQuestsRef = collection(firestore, 'users', user.uid, 'quests');
+        [...initialDailyQuests, ...initialShoppingQuests].forEach(quest => {
+            addDoc(userQuestsRef, { ...quest, userId: user.uid });
+        });
+
+        const userAlertsRef = collection(firestore, 'users', user.uid, 'alerts');
+        initialAlerts.forEach(alert => {
+            addDoc(userAlertsRef, { ...alert, userId: user.uid });
+        });
+    }
+
+    return initialStats;
+  });
+
 
   const questsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'quests') : null, [firestore, user]);
   const dailyQuestsQuery = useMemoFirebase(() => questsCollectionRef ? query(questsCollectionRef, where('type', 'in', ['note', 'voice', 'daily'])) : null, [questsCollectionRef]);
@@ -67,31 +92,6 @@ function AIPlanner() {
   const [selectedDate, setSelectedDate] = useState<string | null>(initialUpcomingEvents[0]?.date || null);
   const [selectedDay, setSelectedDay] = useState<string | null>(initialUpcomingEvents[0]?.day || null);
 
-  useEffect(() => {
-    if (user && !isPlayerStatsLoading && !playerStats) {
-      const newUserDocRef = doc(firestore, 'users', user.uid);
-      const initialStats: Omit<PlayerStats, 'rank'> = {
-        level: 1,
-        xp: 0,
-        xpToNext: 100,
-        streak: 0,
-        todayPoints: 0,
-        dailyGoal: 100,
-      };
-      setDoc(newUserDocRef, initialStats, { merge: true });
-
-      const userQuestsRef = collection(firestore, 'users', user.uid, 'quests');
-      [...initialDailyQuests, ...initialShoppingQuests].forEach(quest => {
-        const { ...questData } = quest; 
-        addDoc(userQuestsRef, { ...questData, userId: user.uid });
-      });
-
-      const userAlertsRef = collection(firestore, 'users', user.uid, 'alerts');
-      initialAlerts.forEach(alert => {
-        addDoc(userAlertsRef, { ...alert, userId: user.uid });
-      });
-    }
-  }, [user, playerStats, isPlayerStatsLoading, firestore]);
 
   const handleCompleteTask = (questId: string) => {
     if (!user || !playerStats) return;
