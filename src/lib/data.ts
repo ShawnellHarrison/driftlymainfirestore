@@ -1,13 +1,5 @@
 import { Flame, Target, Trophy, CheckCircle, Star, BrainCircuit, CalendarDays } from 'lucide-react';
-import type { Alert, UpcomingEvent, Achievement, Quest } from './types';
-
-export const initialUpcomingEvents: UpcomingEvent[] = [
-  { date: "Oct 15", day: "Wed", events: 2, hasDeadline: true },
-  { date: "Oct 16", day: "Thu", events: 1, hasDeadline: false },
-  { date: "Oct 17", day: "Fri", events: 3, hasDeadline: false },
-  { date: "Oct 18", day: "Sat", events: 0, hasDeadline: false },
-  { date: "Oct 19", day: "Sun", events: 1, hasDeadline: false }
-];
+import type { Alert, Achievement, Quest } from './types';
 
 export const allAchievements: Achievement[] = [
     { id: '1', icon: CheckCircle, label: "First Quest", description: "Complete your very first quest.", unlocked: true, color: "text-green-500" },
@@ -58,3 +50,8 @@ export const initialAlerts: Omit<Alert, 'id' | 'userId'>[] = [
   { title: "Pick up groceries", time: "5:30 PM", type: "reminder", urgent: false, points: 10 },
   { title: "Project deadline", time: "11:59 PM", type: "deadline", urgent: true, points: 50 }
 ];
+
+
+// This is deprecated and will be removed in a future update.
+// The calendar is now a full component.
+export const initialUpcomingEvents = [];

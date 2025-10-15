@@ -1,17 +1,16 @@
 'use client';
-import type { UpcomingEvent } from '@/lib/types';
-import { Sparkles, X } from 'lucide-react';
+import { X, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Calendar } from '@/components/ui/calendar';
 
 interface QuestCalendarProps {
-  upcomingEvents: UpcomingEvent[];
   onClose: () => void;
-  selectedDate: string | null;
-  onDateSelect: (date: string) => void;
+  selectedDate: Date;
+  onDateSelect: (date: Date) => void;
 }
 
-export default function QuestCalendar({ upcomingEvents, onClose, selectedDate, onDateSelect }: QuestCalendarProps) {
+export default function QuestCalendar({ onClose, selectedDate, onDateSelect }: QuestCalendarProps) {
 
   return (
     <div className="bg-gray-800 p-4 border-b border-gray-700">
@@ -22,35 +21,20 @@ export default function QuestCalendar({ upcomingEvents, onClose, selectedDate, o
         </Button>
       </div>
       
-      <div className="grid grid-cols-5 gap-2">
-        {upcomingEvents.map((day, idx) => (
-          <button
-            key={idx}
-            onClick={() => onDateSelect(day.date)}
-            className={cn(
-              `relative p-3 rounded-xl transition text-left`,
-              selectedDate === day.date 
-                ? 'bg-gradient-to-br from-purple-600 to-indigo-600 text-white shadow-lg' 
-                : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
-            )}
-          >
-            <div className="text-xs font-semibold mb-1">{day.day}</div>
-            <div className="text-lg font-bold mb-1">{day.date.split(' ')[1]}</div>
-            {day.events > 0 && (
-              <div className={cn(
-                `absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold`,
-                selectedDate === day.date 
-                  ? 'bg-yellow-400 text-gray-900' 
-                  : 'bg-purple-500 text-white'
-              )}>
-                {day.events}
-              </div>
-            )}
-            {day.hasDeadline && (
-              <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 bg-red-500 rounded-full" />
-            )}
-          </button>
-        ))}
+      <div className="bg-gray-900 rounded-xl">
+        <Calendar
+          mode="single"
+          selected={selectedDate}
+          onSelect={(day) => day && onDateSelect(day)}
+          className="p-0"
+          classNames={{
+            root: "w-full",
+            head_cell: "w-full text-gray-400 font-normal",
+            day: "w-full h-10",
+            day_selected: "bg-purple-600 text-white hover:bg-purple-500 focus:bg-purple-600",
+            day_today: "ring-2 ring-purple-500 rounded-md"
+          }}
+        />
       </div>
 
       <div className="mt-4 bg-gradient-to-r from-purple-900/50 to-blue-900/50 rounded-xl p-3 flex items-start gap-2 border border-purple-500/30">

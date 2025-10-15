@@ -16,12 +16,12 @@ interface HeaderProps {
   showCalendar: boolean;
   onToggleCalendar: () => void;
   onDeleteAllQuests: () => void;
+  selectedDate: Date;
 }
 
-export default function Header({ playerStats, showCalendar, onToggleCalendar, onDeleteAllQuests }: HeaderProps) {
-  const currentDate = new Date();
-  const dayName = format(currentDate, 'EEEE');
-  const formattedDate = format(currentDate, 'MMMM d, yyyy');
+export default function Header({ playerStats, showCalendar, onToggleCalendar, onDeleteAllQuests, selectedDate }: HeaderProps) {
+  const dayName = format(selectedDate, 'EEEE');
+  const formattedDate = format(selectedDate, 'MMMM d, yyyy');
 
   return (
     <header className="bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 p-6 text-white relative overflow-hidden font-headline">
