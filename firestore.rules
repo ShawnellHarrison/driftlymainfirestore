@@ -1,36 +1,30 @@
 /**
- * @file Firestore Security Rules for Questify
- * @Core Philosophy: This ruleset enforces a strict user-ownership model. Each user has full control over their own data (profile, quests, alerts, achievements, calendar events), and no access to other users' data.
- * @Data Structure: Data is organized under /users/{userId}, with subcollections for quests, alerts, achievements, and calendar events.
- * @Key Security Decisions:
- *   - Users can only access their own data.
- *   - Data required for authorization is denormalized (userId on Quest, Alert, Achievement, and CalendarEvent) to avoid costly `get()` operations.
+ * @file Overview
+ * This ruleset enforces a strict user-ownership model, ensuring that users can only access their own data.
+ * All data is nested under /users/{userId}, creating a clear separation of user data.
+ * Key Security Decisions:
+ *  - Users can only create, read, update, and delete their own user document.
+ *  - All subcollections under a user are also strictly controlled by ownership.
+ *  - Listing of users is disallowed to prevent unauthorized data discovery.
+ *
+ *  Firestore Data Structure:
+ *  - /users/{userId}
+ *  - /users/{userId}/quests/{questId}
+ *  - /users/{userId}/alerts/{alertId}
+ *  - /users/{userId}/achievements/{achievementId}
+ *  - /users/{userId}/calendarEvents/{calendarEventId}
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to user profile data.
+     * @description Controls access to the user profile document. Only the authenticated user can read, update, or delete their own profile.  A user can create their own profile if it doesn't exist.
      * @path /users/{userId}
-     * @allow (create) User with ID 'user123' creates their profile.
-     *   - request.auth.uid: 'user123'
-     *   - request.resource.data.id: 'user123'
-     * @allow (get) User with ID 'user123' reads their profile.
-     *   - request.auth.uid: 'user123'
-     * @allow (update) User with ID 'user123' updates their profile.
-     *   - request.auth.uid: 'user123'
-     * @allow (delete) User with ID 'user123' deletes their profile.
-     *   - request.auth.uid: 'user123'
-     * @deny (create) User with ID 'user123' tries to create a profile for 'user456'.
-     *   - request.auth.uid: 'user123'
-     *   - request.resource.data.id: 'user456'
-     * @deny (get) User with ID 'user123' tries to read profile of 'user456'.
-     *   - request.auth.uid: 'user123'
-     * @deny (update) User with ID 'user123' tries to update profile of 'user456'.
-     *   - request.auth.uid: 'user123'
-     * @deny (delete) User with ID 'user123' tries to delete profile of 'user456'.
-     *   - request.auth.uid: 'user123'
+     * @allow (create) - If the user ID in the path matches the authenticated user's ID.
+     * @allow (get, update, delete) - If the user ID in the path matches the authenticated user's ID.
+     * @deny (create) - If the user ID in the path does not match the authenticated user's ID.
+     * @deny (get, update, delete) - If the user ID in the path does not match the authenticated user's ID.
      * @principle Enforces document ownership for all operations.
      */
     match /users/{userId} {
@@ -43,48 +37,31 @@ service cloud.firestore {
       }
 
       function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
+        return isSignedIn() && request.auth.uid == userId && exists(/databases/$(database)/documents/users/$(userId));
       }
 
       allow get: if isOwner(userId);
-      allow list: if false; // User listing is not permitted.
+      allow list: if false; // Listing users is not permitted
 
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      // Allow the user to create their own user document.
+      allow create: if isOwner(userId);
+
+      // Only the owner can update or delete their profile, and only if the document exists.
+      allow update: if isExistingOwner(userId);
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to quests associated with a specific user.
+     * @description Controls access to quests for a specific user.  Only the authenticated user can create, read, update, or delete their own quests.
      * @path /users/{userId}/quests/{questId}
-     * @allow (create) User 'user123' creates a quest for themselves.
-     *   - request.auth.uid: 'user123'
-     *   - request.resource.data.userId: 'user123'
-     * @allow (get) User 'user123' reads a quest they own.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user123'
-     * @allow (update) User 'user123' updates a quest they own.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user123'
-     * @allow (delete) User 'user123' deletes a quest they own.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user123'
-     * @deny (create) User 'user123' tries to create a quest for 'user456'.
-     *   - request.auth.uid: 'user123'
-     *   - request.resource.data.userId: 'user456'
-     * @deny (get) User 'user123' tries to read a quest owned by 'user456'.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user456'
-     * @deny (update) User 'user123' tries to update a quest owned by 'user456'.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user456'
-     * @deny (delete) User 'user123' tries to delete a quest owned by 'user456'.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user456'
-     * @principle Enforces ownership of quests via the userId field.
+     * @allow (create) - If the user ID in the path matches the authenticated user's ID.
+     * @allow (get, list, update, delete) - If the user ID in the path matches the authenticated user's ID.
+     * @deny (create) - If the user ID in the path does not match the authenticated user's ID.
+     * @deny (get, list, update, delete) - If the user ID in the path does not match the authenticated user's ID.
+     * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/quests/{questId} {
-      function isSignedIn() {
+       function isSignedIn() {
         return request.auth != null;
       }
 
@@ -93,48 +70,27 @@ service cloud.firestore {
       }
 
       function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null && resource.data.userId == request.auth.uid;
+        return isSignedIn() && request.auth.uid == userId && exists(/databases/$(database)/documents/users/$(userId)/quests/$(questId));
       }
 
-      allow get: if isOwner(userId) && resource.data.userId == userId;
+      allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == userId;
-      allow delete: if isExistingOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
     }
 
     /**
-     * @description Controls access to alerts associated with a specific user.
+     * @description Controls access to alerts for a specific user.  Only the authenticated user can create, read, update, or delete their own alerts.
      * @path /users/{userId}/alerts/{alertId}
-     * @allow (create) User 'user123' creates an alert for themselves.
-     *   - request.auth.uid: 'user123'
-     *   - request.resource.data.userId: 'user123'
-     * @allow (get) User 'user123' reads an alert they own.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user123'
-     * @allow (update) User 'user123' updates an alert they own.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user123'
-     * @allow (delete) User 'user123' deletes an alert they own.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user123'
-     * @deny (create) User 'user123' tries to create an alert for 'user456'.
-     *   - request.auth.uid: 'user123'
-     *   - request.resource.data.userId: 'user456'
-     * @deny (get) User 'user123' tries to read an alert owned by 'user456'.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user456'
-     * @deny (update) User 'user123' tries to update an alert owned by 'user456'.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user456'
-     * @deny (delete) User 'user123' tries to delete an alert owned by 'user456'.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user456'
-     * @principle Enforces ownership of alerts via the userId field.
+     * @allow (create) - If the user ID in the path matches the authenticated user's ID.
+     * @allow (get, list, update, delete) - If the user ID in the path matches the authenticated user's ID.
+     * @deny (create) - If the user ID in the path does not match the authenticated user's ID.
+     * @deny (get, list, update, delete) - If the user ID in the path does not match the authenticated user's ID.
+     * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/alerts/{alertId} {
-      function isSignedIn() {
+       function isSignedIn() {
         return request.auth != null;
       }
 
@@ -143,48 +99,25 @@ service cloud.firestore {
       }
 
       function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null && resource.data.userId == request.auth.uid;
+        return isSignedIn() && request.auth.uid == userId && exists(/databases/$(database)/documents/users/$(userId)/alerts/$(alertId));
       }
 
-      allow get: if isOwner(userId) && resource.data.userId == userId;
+      allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == userId;
-      allow delete: if isExistingOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
     }
 
     /**
-     * @description Controls access to achievements associated with a specific user.
+     * @description Controls access to achievements for a specific user.  Only the authenticated user can read their own achievements.  Achievements are typically created by the system, not directly by the user.
      * @path /users/{userId}/achievements/{achievementId}
-     * @allow (create) User 'user123' creates an achievement for themselves.
-     *   - request.auth.uid: 'user123'
-     *   - request.resource.data.userId: 'user123'
-     * @allow (get) User 'user123' reads an achievement they own.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user123'
-     * @allow (update) User 'user123' updates an achievement they own.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user123'
-     * @allow (delete) User 'user123' deletes an achievement they own.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user123'
-     * @deny (create) User 'user123' tries to create an achievement for 'user456'.
-     *   - request.auth.uid: 'user123'
-     *   - request.resource.data.userId: 'user456'
-     * @deny (get) User 'user123' tries to read an achievement owned by 'user456'.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user456'
-     * @deny (update) User 'user123' tries to update an achievement owned by 'user456'.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user456'
-     * @deny (delete) User 'user123' tries to delete an achievement owned by 'user456'.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user456'
-     * @principle Enforces ownership of achievements via the userId field.
+     * @allow (get, list) - If the user ID in the path matches the authenticated user's ID.
+     * @deny (create, update, delete) - No one can create, update, or delete achievements through the client.
+     * @principle Enforces document ownership for read operations and prevents client-side writes.
      */
     match /users/{userId}/achievements/{achievementId} {
-      function isSignedIn() {
+       function isSignedIn() {
         return request.auth != null;
       }
 
@@ -193,48 +126,27 @@ service cloud.firestore {
       }
 
       function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null && resource.data.userId == request.auth.uid;
+        return isSignedIn() && request.auth.uid == userId && exists(/databases/$(database)/documents/users/$(userId)/achievements/$(achievementId));
       }
 
-      allow get: if isOwner(userId) && resource.data.userId == userId;
+      allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == userId;
-      allow delete: if isExistingOwner(userId);
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
     }
 
     /**
-     * @description Controls access to calendar events associated with a specific user.
+     * @description Controls access to calendar events for a specific user.  Only the authenticated user can create, read, update, or delete their own calendar events.
      * @path /users/{userId}/calendarEvents/{calendarEventId}
-     * @allow (create) User 'user123' creates a calendar event for themselves.
-     *   - request.auth.uid: 'user123'
-     *   - request.resource.data.userId: 'user123'
-     * @allow (get) User 'user123' reads a calendar event they own.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user123'
-     * @allow (update) User 'user123' updates a calendar event they own.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user123'
-     * @allow (delete) User 'user123' deletes a calendar event they own.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user123'
-     * @deny (create) User 'user123' tries to create a calendar event for 'user456'.
-     *   - request.auth.uid: 'user123'
-     *   - request.resource.data.userId: 'user456'
-     * @deny (get) User 'user123' tries to read a calendar event owned by 'user456'.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user456'
-     * @deny (update) User 'user123' tries to update a calendar event owned by 'user456'.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user456'
-     * @deny (delete) User 'user123' tries to delete a calendar event owned by 'user456'.
-     *   - request.auth.uid: 'user123'
-     *   - resource.data.userId: 'user456'
-     * @principle Enforces ownership of calendar events via the userId field.
+     * @allow (create) - If the user ID in the path matches the authenticated user's ID.
+     * @allow (get, list, update, delete) - If the user ID in the path matches the authenticated user's ID.
+     * @deny (create) - If the user ID in the path does not match the authenticated user's ID.
+     * @deny (get, list, update, delete) - If the user ID in the path does not match the authenticated user's ID.
+     * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/calendarEvents/{calendarEventId} {
-      function isSignedIn() {
+       function isSignedIn() {
         return request.auth != null;
       }
 
@@ -243,15 +155,14 @@ service cloud.firestore {
       }
 
       function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null && resource.data.userId == request.auth.uid;
+        return isSignedIn() && request.auth.uid == userId && exists(/databases/$(database)/documents/users/$(userId)/calendarEvents/$(calendarEventId));
       }
 
-      allow get: if isOwner(userId) && resource.data.userId == userId;
+      allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == userId;
-      allow delete: if isExistingOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
     }
   }
 }
