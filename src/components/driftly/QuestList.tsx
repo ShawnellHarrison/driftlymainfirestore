@@ -55,7 +55,7 @@ export default function QuestList({ title, quests, icon, onCompleteTask }: Quest
         <div className="space-y-3">
           <AnimatePresence>
             {quests.map(quest => (
-              <QuestItem key={quest.id} quest={quest} onComplete={() => onCompleteTask(quest.id)} />
+              !quest.completed && <QuestItem key={quest.id} quest={quest} onComplete={() => onCompleteTask(quest.id)} />
             ))}
           </AnimatePresence>
         </div>

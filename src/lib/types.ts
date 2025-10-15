@@ -37,6 +37,7 @@ export type QuestType = 'note' | 'voice' | 'shopping';
 
 export interface Quest {
   id: string;
+  userId: string;
   title: string;
   type: QuestType;
   xp: number;

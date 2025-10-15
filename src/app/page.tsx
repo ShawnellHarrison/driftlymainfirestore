@@ -1,7 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
-import { initialPlayerStats, initialAlerts, initialUpcomingEvents, initialAchievements, initialDailyQuests, initialShoppingQuests } from '@/lib/data';
+import {
+  collection,
+  doc,
+  query,
+  where,
+} from 'firebase/firestore';
+import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+
+import { initialAlerts, initialUpcomingEvents, initialAchievements } from '@/lib/data';
 import type { Quest, PlayerStats } from '@/lib/types';
 import Header from '@/components/driftly/Header';
 import AchievementsBar from '@/components/driftly/AchievementsBar';
@@ -12,12 +20,23 @@ import QuestList from '@/components/driftly/QuestList';
 import XpGainToast from '@/components/driftly/XpGainToast';
 import ActiveMissions from '@/components/driftly/ActiveMissions';
 import { Sparkles } from 'lucide-react';
+import AuthGuard from '@/components/auth/AuthGuard';
 
-export default function AIPlannerPage() {
-  const [playerStats, setPlayerStats] = useState<PlayerStats>(initialPlayerStats);
-  const [dailyQuests, setDailyQuests] = useState<Quest[]>(initialDailyQuests);
-  const [shoppingQuests, setShoppingQuests] = useState<Quest[]>(initialShoppingQuests);
 
+function AIPlanner() {
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const userDocRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
+  const { data: playerStats, isLoading: isPlayerStatsLoading } = useDoc<PlayerStats>(userDocRef);
+
+  const questsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'quests') : null, [firestore, user]);
+  const dailyQuestsQuery = useMemoFirebase(() => questsCollectionRef ? query(questsCollectionRef, where('type', 'in', ['note', 'voice'])) : null, [questsCollectionRef]);
+  const shoppingQuestsQuery = useMemoFirebase(() => questsCollectionRef ? query(questsCollectionRef, where('type', '==', 'shopping')) : null, [questsCollectionRef]);
+
+  const { data: dailyQuests, isLoading: isDailyQuestsLoading } = useCollection<Quest>(dailyQuestsQuery);
+  const { data: shoppingQuests, isLoading: isShoppingQuestsLoading } = useCollection<Quest>(shoppingQuestsQuery);
+  
   const [aiSuggestion, setAiSuggestion] = useState(true);
   const [showCalendar, setShowCalendar] = useState(false);
   const [showXPGain, setShowXPGain] = useState<{show: boolean, xp: number}>({show: false, xp: 0});
@@ -25,43 +44,30 @@ export default function AIPlannerPage() {
   const [selectedDate, setSelectedDate] = useState<string | null>(initialUpcomingEvents[0]?.date || null);
   const [selectedDay, setSelectedDay] = useState<string | null>(initialUpcomingEvents[0]?.day || null);
 
-  const handleCompleteTask = (questId: string, questType: 'daily' | 'shopping') => {
-    let questToUpdate: Quest | undefined;
-    if (questType === 'daily') {
-      const newQuests = dailyQuests.map(q => {
-        if (q.id === questId) {
-          questToUpdate = { ...q, completed: true };
-          return questToUpdate;
-        }
-        return q;
-      });
-      setDailyQuests(newQuests);
-    } else {
-      const newQuests = shoppingQuests.map(q => {
-        if (q.id === questId) {
-          questToUpdate = { ...q, completed: true };
-          return questToUpdate;
-        }
-        return q;
-      });
-      setShoppingQuests(newQuests);
-    }
+  const handleCompleteTask = (questId: string) => {
+    if (!user) return;
 
-    if (questToUpdate) {
-      setPlayerStats(prev => ({
-        ...prev,
-        xp: prev.xp + questToUpdate!.xp,
-        todayPoints: prev.todayPoints + questToUpdate!.xp,
-      }));
+    const allQuests = [...(dailyQuests || []), ...(shoppingQuests || [])];
+    const questToUpdate = allQuests.find(q => q.id === questId);
+
+    if (questToUpdate && playerStats) {
+      const questDocRef = doc(firestore, 'users', user.uid, 'quests', questId);
+      updateDocumentNonBlocking(questDocRef, { completed: true });
+
+      const userDocRef = doc(firestore, 'users', user.uid);
+      const newXp = playerStats.xp + questToUpdate.xp;
+      const newTodayPoints = playerStats.todayPoints + questToUpdate.xp;
+      updateDocumentNonBlocking(userDocRef, { xp: newXp, todayPoints: newTodayPoints });
+
       setShowXPGain({show: true, xp: questToUpdate.xp});
       setTimeout(() => setShowXPGain({show: false, xp: 0}), 2000);
     }
   };
 
   const handleCreateQuest = (questIdea: string, audioDataUri?: string) => {
-    console.log('Creating quest for:', questIdea);
-    const newQuest: Quest = {
-      id: `dq-${Date.now()}`,
+    if (!user || !questsCollectionRef) return;
+    
+    const newQuest: Omit<Quest, 'id'> = {
       title: questIdea,
       type: audioDataUri ? 'voice' : 'note',
       xp: 25,
@@ -69,8 +75,9 @@ export default function AIPlannerPage() {
       completed: false,
       color: audioDataUri ? 'green' : 'purple',
       audioDataUri: audioDataUri,
+      userId: user.uid,
     };
-    setDailyQuests(prev => [newQuest, ...prev]);
+    addDocumentNonBlocking(questsCollectionRef, newQuest);
   };
   
   const handleDateSelect = (date: string, day: string) => {
@@ -78,6 +85,16 @@ export default function AIPlannerPage() {
     setSelectedDay(day);
   };
 
+  const isLoading = isPlayerStatsLoading || isDailyQuestsLoading || isShoppingQuestsLoading;
+
+  if (isLoading || !playerStats) {
+     return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 p-4 text-white">
+        <Sparkles className="h-16 w-16 animate-spin text-purple-400" />
+        <p className="mt-4 text-lg">Loading Your Quests...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 p-4 font-body">
@@ -112,18 +129,18 @@ export default function AIPlannerPage() {
         <div className="p-4">
           <QuestList 
             title="Daily Quests"
-            quests={dailyQuests}
+            quests={dailyQuests || []}
             icon="target"
-            onCompleteTask={(id) => handleCompleteTask(id, 'daily')}
+            onCompleteTask={handleCompleteTask}
           />
         </div>
         
         <div className="px-4 pb-4">
           <QuestList 
             title="Shopping Quest"
-            quests={shoppingQuests}
+            quests={shoppingQuests || []}
             icon="shopping"
-            onCompleteTask={(id) => handleCompleteTask(id, 'shopping')}
+            onCompleteTask={handleCompleteTask}
           />
         </div>
         
@@ -137,4 +154,12 @@ export default function AIPlannerPage() {
       </div>
     </div>
   );
+}
+
+export default function AIPlannerPage() {
+  return (
+    <AuthGuard>
+      <AIPlanner />
+    </AuthGuard>
+  )
 }
