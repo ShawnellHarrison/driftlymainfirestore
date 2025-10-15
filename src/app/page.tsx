@@ -6,8 +6,9 @@ import {
   doc,
   query,
   where,
+  getDocs,
 } from 'firebase/firestore';
-import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase';
+import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 
 import { initialAlerts, initialUpcomingEvents, initialAchievements } from '@/lib/data';
 import type { Quest, PlayerStats } from '@/lib/types';
@@ -24,6 +25,16 @@ import AuthGuard from '@/components/auth/AuthGuard';
 import { useToast } from '@/hooks/use-toast';
 import { initialDailyQuests, initialShoppingQuests } from '@/lib/data';
 import AiQuestGenerator from '@/components/driftly/AiQuestGenerator';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 
 function AIPlanner() {
@@ -43,6 +54,8 @@ function AIPlanner() {
   
   const [showCalendar, setShowCalendar] = useState(false);
   const [showXPGain, setShowXPGain] = useState<{show: boolean, xp: number}>({show: false, xp: 0});
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
 
   const [selectedDate, setSelectedDate] = useState<string | null>(initialUpcomingEvents[0]?.date || null);
   const [selectedDay, setSelectedDay] = useState<string | null>(initialUpcomingEvents[0]?.day || null);
@@ -127,6 +140,19 @@ function AIPlanner() {
     setSelectedDay(day);
   };
 
+  const handleDeleteAllQuests = async () => {
+    if (!questsCollectionRef) return;
+    const querySnapshot = await getDocs(questsCollectionRef);
+    querySnapshot.forEach((doc) => {
+      deleteDocumentNonBlocking(doc.ref);
+    });
+    toast({
+      title: 'All quests deleted!',
+      description: 'You have a clean slate.',
+    });
+    setShowDeleteConfirm(false);
+  };
+
   const isLoading = isPlayerStatsLoading || isDailyQuestsLoading || isShoppingQuestsLoading;
 
   if (isLoading || !playerStats) {
@@ -152,6 +178,7 @@ function AIPlanner() {
           onToggleCalendar={() => setShowCalendar(prev => !prev)}
           selectedDate={selectedDate}
           selectedDay={selectedDay}
+          onDeleteAllQuests={() => setShowDeleteConfirm(true)}
         />
         <ActiveMissions alerts={initialAlerts} />
         
@@ -196,6 +223,21 @@ function AIPlanner() {
             <span>AI Quest Master is watching</span>
           </div>
         </footer>
+
+        <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This action cannot be undone. This will permanently delete all of your quests.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDeleteAllQuests}>Continue</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
       </div>
     </div>

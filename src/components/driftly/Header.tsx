@@ -1,18 +1,25 @@
 import type { PlayerStats } from '@/lib/types';
-import { CalendarDays, Zap } from 'lucide-react';
+import { CalendarDays, MoreVertical, Trash2, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import XpBar from './XpBar';
 import PlayerStatsGrid from './PlayerStats';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 interface HeaderProps {
   playerStats: PlayerStats;
   showCalendar: boolean;
   onToggleCalendar: () => void;
+  onDeleteAllQuests: () => void;
   selectedDate: string | null;
   selectedDay: string | null;
 }
 
-export default function Header({ playerStats, showCalendar, onToggleCalendar, selectedDate, selectedDay }: HeaderProps) {
+export default function Header({ playerStats, showCalendar, onToggleCalendar, onDeleteAllQuests, selectedDate, selectedDay }: HeaderProps) {
   return (
     <header className="bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 p-6 text-white relative overflow-hidden font-headline">
       <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent)]" />
@@ -32,6 +39,23 @@ export default function Header({ playerStats, showCalendar, onToggleCalendar, se
               >
                 <CalendarDays className="w-5 h-5" />
               </Button>
+               <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button 
+                    size="icon"
+                    variant="ghost"
+                    className="bg-white/20 backdrop-blur-sm h-9 w-9 rounded-xl hover:bg-white/30 transition"
+                  >
+                    <MoreVertical className="w-5 h-5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="bg-gray-800 border-gray-700 text-white">
+                  <DropdownMenuItem onClick={onDeleteAllQuests} className="text-red-400 focus:bg-gray-700 focus:text-red-300">
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    <span>Delete All Quests</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
             <h1 className="text-2xl font-bold mb-1">{selectedDay ? `${selectedDay}'s Quest` : 'Tuesday Quest'}</h1>
             <p className="text-purple-200 text-sm font-body">{selectedDate ? selectedDate : "October 14, 2025"}</p>
