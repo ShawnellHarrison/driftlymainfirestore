@@ -1,6 +1,6 @@
 'use client';
 
-import { Calendar, MessageSquare, MoreHorizontal, Mic, ShoppingCart, type LucideIcon } from 'lucide-react';
+import { Calendar, MessageSquare, MoreHorizontal, Mic, ShoppingCart, type LucideIcon, CheckCircle } from 'lucide-react';
 import type { Quest, QuestType } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -120,10 +120,6 @@ const ActionButtons = ({ quest }: { quest: Quest }) => {
 export default function QuestItem({ quest, onComplete }: QuestItemProps) {
   const config = questTypeConfig[quest.type] || questTypeConfig.note;
 
-  if (quest.completed) {
-    return null; // Don't render completed quests
-  }
-
   return (
     <motion.div
       layout
@@ -131,30 +127,41 @@ export default function QuestItem({ quest, onComplete }: QuestItemProps) {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.9 }}
       transition={{ duration: 0.3, ease: 'easeOut' }}
-      className={cn("bg-gradient-to-r from-gray-800 to-gray-900 border-2 border-gray-700 rounded-xl p-4 transition group cursor-pointer", config.hover)}>
+      className={cn(
+        "bg-gradient-to-r from-gray-800 to-gray-900 border-2 border-gray-700 rounded-xl p-4 transition group", 
+        quest.completed ? "opacity-50" : "cursor-pointer " + config.hover
+      )}>
       <div className="flex items-start gap-3">
         <input 
           type="checkbox" 
           id={`quest-${quest.id}`}
           onChange={onComplete}
+          checked={quest.completed}
           disabled={quest.completed}
-          className={cn("mt-1 w-5 h-5 rounded border-2 bg-gray-900 cursor-pointer form-checkbox", config.color, config.checked, 'focus:ring-0 focus:ring-offset-0')}
+          className={cn("mt-1 w-5 h-5 rounded border-2 bg-gray-900 form-checkbox", config.color, config.checked, quest.completed ? "cursor-not-allowed" : "cursor-pointer", 'focus:ring-0 focus:ring-offset-0')}
         />
         <div className="flex-1">
           <div className="flex items-center flex-wrap gap-2 mb-1">
-            <p className="text-gray-200 font-medium font-headline">{quest.title}</p>
-            <span className="text-xs bg-yellow-500/20 text-yellow-400 px-2 py-0.5 rounded-full border border-yellow-500/30">+{quest.xpReward} XP</span>
-            {quest.type === 'voice' && <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full border border-green-500/30">Voice Quest</span>}
+            <p className={cn("font-medium font-headline", quest.completed ? "text-gray-500 line-through" : "text-gray-200")}>
+              {quest.title}
+            </p>
+            {!quest.completed && <span className="text-xs bg-yellow-500/20 text-yellow-400 px-2 py-0.5 rounded-full border border-yellow-500/30">+{quest.xpReward} XP</span>}
+            {quest.completed && <CheckCircle className="w-4 h-4 text-green-500" />}
+            {quest.type === 'voice' && !quest.completed && <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full border border-green-500/30">Voice Quest</span>}
           </div>
           {quest.description && <p className="text-xs text-gray-500">{quest.description}</p>}
         </div>
-        <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 transition text-gray-500 hover:text-gray-300 h-6 w-6">
-          <MoreHorizontal className="w-5 h-5" />
-        </Button>
+        {!quest.completed && (
+          <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 transition text-gray-500 hover:text-gray-300 h-6 w-6">
+            <MoreHorizontal className="w-5 h-5" />
+          </Button>
+        )}
       </div>
-      <div className="flex gap-2 mt-3 pl-8">
-        <ActionButtons quest={quest} />
-      </div>
+      {!quest.completed && (
+        <div className="flex gap-2 mt-3 pl-8">
+          <ActionButtons quest={quest} />
+        </div>
+      )}
     </motion.div>
   );
 }

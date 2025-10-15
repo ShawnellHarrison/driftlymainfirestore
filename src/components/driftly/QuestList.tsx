@@ -5,6 +5,7 @@ import QuestItem from './QuestItem';
 import type { Quest, QuestType } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { AnimatePresence } from 'framer-motion';
+import { Button } from '@/components/ui/button';
 
 interface QuestListProps {
   title: string;
@@ -53,33 +54,64 @@ const iconMap: Record<QuestType | 'daily', { component: LucideIcon; color: strin
 
 export default function QuestList({ title, quests, icon, onCompleteTask }: QuestListProps) {
   const [isExpanded, setIsExpanded] = useState(true);
+  const [showCompleted, setShowCompleted] = useState(false);
+  
   const config = iconMap[icon] || iconMap.target;
   const IconComponent = config.component;
-  const uncompletedQuests = quests.filter(q => !q.completed).length;
+  
+  const uncompletedQuests = quests.filter(q => !q.completed);
+  const completedQuests = quests.filter(q => q.completed);
+
+  const questsToShow = showCompleted ? completedQuests : uncompletedQuests;
 
   return (
     <div>
-      <button 
-        onClick={() => setIsExpanded(prev => !prev)}
-        className="flex items-center gap-2 mb-3 text-gray-200 font-semibold w-full font-headline"
-      >
-        {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-        <IconComponent className={cn("w-4 h-4", config.color)} />
-        <span>{title}</span>
-        {uncompletedQuests > 0 && (
-          <span className={cn("text-xs px-2 py-0.5 rounded-full ml-auto border", config.bgColor, config.textColor, config.borderColor)}>
-            {uncompletedQuests}
+      <div className="flex items-center gap-2 mb-3">
+        <button 
+          onClick={() => setIsExpanded(prev => !prev)}
+          className="flex items-center gap-2 text-gray-200 font-semibold font-headline flex-1"
+        >
+          {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+          <IconComponent className={cn("w-4 h-4", config.color)} />
+          <span>{title}</span>
+        </button>
+        {uncompletedQuests.length > 0 && (
+          <span className={cn("text-xs px-2 py-0.5 rounded-full border", config.bgColor, config.textColor, config.borderColor)}>
+            {uncompletedQuests.length}
           </span>
         )}
-      </button>
+      </div>
       
       {isExpanded && (
         <div className="space-y-3">
           <AnimatePresence>
-            {quests.map(quest => (
-              !quest.completed && <QuestItem key={quest.id} quest={quest} onComplete={() => onCompleteTask(quest.id)} />
+            {uncompletedQuests.map(quest => (
+              <QuestItem key={quest.id} quest={quest} onComplete={() => onCompleteTask(quest.id)} />
             ))}
           </AnimatePresence>
+          
+          {completedQuests.length > 0 && (
+            <div className="pt-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-xs text-gray-400 hover:text-white hover:bg-gray-700/50"
+                onClick={() => setShowCompleted(!showCompleted)}
+              >
+                {showCompleted ? 'Hide' : 'Show'} {completedQuests.length} Completed
+              </Button>
+            </div>
+          )}
+
+          {showCompleted && (
+            <div className="space-y-3 pt-2">
+              <AnimatePresence>
+                {completedQuests.map(quest => (
+                  <QuestItem key={quest.id} quest={quest} onComplete={() => {}} />
+                ))}
+              </AnimatePresence>
+            </div>
+          )}
         </div>
       )}
     </div>
