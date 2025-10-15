@@ -1,0 +1,23 @@
+import type { Achievement } from '@/lib/types';
+
+interface AchievementsBarProps {
+  achievements: Achievement[];
+}
+
+export default function AchievementsBar({ achievements }: AchievementsBarProps) {
+  return (
+    <div className="bg-gradient-to-r from-gray-800 to-gray-900 px-4 py-3 border-y border-gray-700">
+      <div className="flex items-center gap-3 overflow-x-auto">
+        <span className="text-xs text-gray-400 whitespace-nowrap font-headline">Recent:</span>
+        <div className="flex items-center gap-3">
+          {achievements.map((achievement, idx) => (
+            <div key={idx} className="flex items-center gap-1 bg-gray-700/50 px-3 py-1 rounded-full whitespace-nowrap">
+              <achievement.icon className={`w-3 h-3 ${achievement.color}`} />
+              <span className="text-xs text-gray-300 font-body">{achievement.label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

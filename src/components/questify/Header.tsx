@@ -1,0 +1,43 @@
+import type { PlayerStats } from '@/lib/types';
+import { CalendarDays, Zap } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import XpBar from './XpBar';
+import PlayerStatsGrid from './PlayerStats';
+
+interface HeaderProps {
+  playerStats: PlayerStats;
+  showCalendar: boolean;
+  onToggleCalendar: () => void;
+}
+
+export default function Header({ playerStats, showCalendar, onToggleCalendar }: HeaderProps) {
+  return (
+    <header className="bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 p-6 text-white relative overflow-hidden font-headline">
+      <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent)]" />
+      <div className="relative z-10">
+        <div className="flex items-start justify-between mb-4">
+          <div className="flex-1">
+            <div className="flex items-center gap-3 mb-2">
+              <div className="bg-yellow-400 text-gray-900 font-bold px-3 py-1 rounded-full text-sm flex items-center gap-1">
+                <Zap className="w-4 h-4" />
+                Level {playerStats.level}
+              </div>
+              <Button 
+                size="icon"
+                variant="ghost"
+                onClick={onToggleCalendar}
+                className="bg-white/20 backdrop-blur-sm h-9 w-9 rounded-xl hover:bg-white/30 transition"
+              >
+                <CalendarDays className="w-5 h-5" />
+              </Button>
+            </div>
+            <h1 className="text-2xl font-bold mb-1">Tuesday Quest</h1>
+            <p className="text-purple-200 text-sm font-body">October 14, 2025</p>
+          </div>
+        </div>
+        <XpBar xp={playerStats.xp} xpToNext={playerStats.xpToNext} />
+        <PlayerStatsGrid stats={playerStats} />
+      </div>
+    </header>
+  );
+}

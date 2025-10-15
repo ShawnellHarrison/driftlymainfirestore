@@ -1,0 +1,30 @@
+import { Star } from 'lucide-react';
+
+interface XpBarProps {
+  xp: number;
+  xpToNext: number;
+}
+
+export default function XpBar({ xp, xpToNext }: XpBarProps) {
+  const progressPercentage = (xp / xpToNext) * 100;
+
+  return (
+    <div className="bg-gray-900/50 backdrop-blur-sm rounded-xl p-3 mb-3 font-body">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-xs font-semibold flex items-center gap-1">
+          <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+          Experience
+        </span>
+        <span className="text-xs text-purple-200">{xp} / {xpToNext} XP</span>
+      </div>
+      <div className="w-full bg-gray-700 rounded-full h-3 overflow-hidden">
+        <div 
+          className="h-full bg-gradient-to-r from-yellow-400 via-orange-400 to-pink-500 rounded-full transition-all duration-500 relative"
+          style={{ width: `${progressPercentage}%` }}
+        >
+          <div className="absolute inset-0 bg-white/20 animate-pulse" />
+        </div>
+      </div>
+    </div>
+  );
+}

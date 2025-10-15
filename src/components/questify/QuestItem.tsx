@@ -1,0 +1,104 @@
+'use client';
+
+import { Calendar, MessageSquare, MoreHorizontal, Mic, ShoppingCart } from 'lucide-react';
+import type { Quest } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+
+interface QuestItemProps {
+  quest: Quest;
+  onComplete: () => void;
+}
+
+const colorConfig = {
+  purple: {
+    border: 'border-purple-500',
+    checked: 'checked:bg-purple-600',
+    hover: 'hover:border-purple-500/50',
+  },
+  green: {
+    border: 'border-green-500',
+    checked: 'checked:bg-green-600',
+    hover: 'hover:border-green-500/50',
+  },
+  emerald: {
+    border: 'border-emerald-500',
+    checked: 'checked:bg-emerald-600',
+    hover: 'hover:border-emerald-500/50',
+  }
+};
+
+const ActionButtons = ({ type }: { type: Quest['type'] }) => {
+  switch (type) {
+    case 'note':
+      return (
+        <>
+          <Button className="flex items-center gap-1 text-xs bg-indigo-500/20 text-indigo-400 px-3 py-1.5 rounded-full hover:bg-indigo-500/30 transition border border-indigo-500/30 h-auto">
+            <Calendar className="w-3 h-3" />
+            Schedule
+          </Button>
+          <Button className="flex items-center gap-1 text-xs bg-gray-700 text-gray-400 px-3 py-1.5 rounded-full hover:bg-gray-600 transition h-auto">
+            <MessageSquare className="w-3 h-3" />
+            Add details
+          </Button>
+        </>
+      );
+    case 'voice':
+       return (
+        <>
+          <Button className="flex items-center gap-1 text-xs bg-green-500/20 text-green-400 px-3 py-1.5 rounded-full hover:bg-green-500/30 transition border border-green-500/30 h-auto">
+            <Mic className="w-3 h-3" />
+            Play
+          </Button>
+          <Button className="flex items-center gap-1 text-xs bg-gray-700 text-gray-400 px-3 py-1.5 rounded-full hover:bg-gray-600 transition h-auto">
+            Transcribe
+          </Button>
+        </>
+      );
+    case 'shopping':
+      return (
+        <Button className="flex items-center gap-1 text-xs bg-emerald-500/20 text-emerald-400 px-3 py-1.5 rounded-full hover:bg-emerald-500/30 transition border border-emerald-500/30 h-auto">
+          <ShoppingCart className="w-3 h-3" />
+          Add to list
+        </Button>
+      );
+    default:
+      return null;
+  }
+};
+
+export default function QuestItem({ quest, onComplete }: QuestItemProps) {
+  const colors = colorConfig[quest.color];
+
+  if (quest.completed) {
+    return null; // Don't render completed quests
+  }
+
+  return (
+    <div className={cn("bg-gradient-to-r from-gray-800 to-gray-900 border-2 border-gray-700 rounded-xl p-4 transition group cursor-pointer", colors.hover)}>
+      <div className="flex items-start gap-3">
+        <input 
+          type="checkbox" 
+          id={`quest-${quest.id}`}
+          onChange={onComplete}
+          disabled={quest.completed}
+          className={cn("mt-1 w-5 h-5 rounded border-2 bg-gray-900 cursor-pointer form-checkbox", colors.border, colors.checked, 'focus:ring-0 focus:ring-offset-0')}
+        />
+        <div className="flex-1">
+          <div className="flex items-center flex-wrap gap-2 mb-1">
+            <p className="text-gray-200 font-medium font-headline">{quest.title}</p>
+            <span className="text-xs bg-yellow-500/20 text-yellow-400 px-2 py-0.5 rounded-full border border-yellow-500/30">+{quest.xp} XP</span>
+            {quest.type === 'voice' && <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full border border-green-500/30">Voice Quest</span>}
+          </div>
+          <p className="text-xs text-gray-500">{quest.details}</p>
+        </div>
+        <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 transition text-gray-500 hover:text-gray-300 h-6 w-6">
+          <MoreHorizontal className="w-5 h-5" />
+        </Button>
+      </div>
+      <div className="flex gap-2 mt-3">
+        <ActionButtons type={quest.type} />
+      </div>
+    </div>
+  );
+}
