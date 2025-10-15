@@ -7,7 +7,6 @@ export interface PlayerStats {
   streak: number;
   todayPoints: number;
   dailyGoal: number;
-  rank?: string;
 }
 
 export interface Alert {
@@ -33,16 +32,16 @@ export interface Achievement {
   color: string;
 }
 
-export type QuestType = 'note' | 'voice' | 'shopping';
+export type QuestType = 'daily' | 'shopping' | 'note' | 'voice';
 
 export interface Quest {
   id: string;
   userId: string;
   title: string;
   type: QuestType;
-  xp: number;
-  details: string;
+  xpReward: number;
   completed: boolean;
-  color: 'purple' | 'green' | 'emerald';
+  description?: string;
+  deadline?: string;
   audioDataUri?: string;
 }

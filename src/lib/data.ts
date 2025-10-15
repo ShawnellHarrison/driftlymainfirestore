@@ -30,43 +30,32 @@ export const initialAchievements: Achievement[] = [
   { icon: Trophy, label: "Speed Demon", color: "text-yellow-500" }
 ];
 
-// This is a sample audio file encoded as a data URI.
-// In a real application, you would record the audio from the user's microphone.
 const sampleAudio = "data:audio/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKhAAJ9hY4QoYATwEAAAAAAACfQ3ZzaVRlcm1Vbml0RAAAAAAAAB9DdmVyc2lvblRpbWVMaW5lVHJhY3MajorQ3ZzaVRlcm1Vbml0VGltZWNvZGVTY2FsZQAAAAAAAAAAJu53aWR0aECYgGHIgY5WcnZzaVRlcm1Vbml0RAAAgAAAAB9DdmVyc2lvblRpbWVMaW5lVHJhY3OAAAAAAACAgICAgICAgIA1DdmVyc2lvblRpbWVMaW5lVHJhY3NfQ3ZlcnNpb25UaW1lTGluZVRyYWNrc19MYXN0VHJhY2tJRAAAgICAADdDdmVyc2lvblRpbWVMaW5lVHJhY3tzX0N2ZXJzaW9uVGltZUxpbmVUcmFja3NfTGFzdFRyYWNrSUQAgIAAADhDdmVyc2lvblRpbWVMaW5lVHJhY3tzX0N2ZXJzaW9uVGltZUxpbmVUcmFja3NfTGFzdFRyYWNrSUQAAAAAAAAAOCdDdmVyc2lvblRpbWVMaW5lVHJhY3tzX0N2ZXJzaW9uVGltZUxpbmVUcmFja3NfTGFzdFRyYWNrSUQAgICAADY2Q3ZlcnNpb25UaW1lTGluZVRyYWNrc19DdmVyc2lvblRpbWVMaW5lVHJhY2tzX0xhc3RUcmFja0lEAG23vViLgQCGk3ZpZGVvQ المستقرة compressureLevelGAA"
 
-export const initialDailyQuests: Quest[] = [
+export const initialDailyQuests: Omit<Quest, 'id' | 'userId'>[] = [
   {
-    id: 'dq1',
     title: 'Finalize presentation slides',
-    type: 'note',
-    xp: 15,
-    details: 'Note quest • No time limit',
+    type: 'daily',
+    xpReward: 15,
+    description: 'Finish up the slides for the Q3 review.',
     completed: false,
-    color: 'purple',
-    userId: ''
   },
   {
-    id: 'dq2',
     title: 'Record voice memo for project idea',
     type: 'voice',
-    xp: 20,
-    details: 'Voice Quest',
+    xpReward: 20,
+    description: 'Dictate thoughts on the new marketing campaign.',
     completed: false,
-    color: 'green',
     audioDataUri: sampleAudio,
-    userId: ''
   }
 ];
 
-export const initialShoppingQuests: Quest[] = [
+export const initialShoppingQuests: Omit<Quest, 'id' | 'userId'>[] = [
   {
-    id: 'sq1',
     title: 'Buy milk, eggs, and bread',
     type: 'shopping',
-    xp: 10,
-    details: 'Shopping item detected',
+    xpReward: 10,
+    description: 'Weekly grocery run.',
     completed: false,
-    color: 'emerald',
-    userId: ''
   }
 ];

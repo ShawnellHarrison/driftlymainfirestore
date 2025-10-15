@@ -35,7 +35,7 @@ function AIPlanner() {
   const { data: playerStats, isLoading: isPlayerStatsLoading } = useDoc<PlayerStats>(userDocRef);
 
   const questsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'quests') : null, [firestore, user]);
-  const dailyQuestsQuery = useMemoFirebase(() => questsCollectionRef ? query(questsCollectionRef, where('type', 'in', ['note', 'voice'])) : null, [questsCollectionRef]);
+  const dailyQuestsQuery = useMemoFirebase(() => questsCollectionRef ? query(questsCollectionRef, where('type', 'in', ['note', 'voice', 'daily'])) : null, [questsCollectionRef]);
   const shoppingQuestsQuery = useMemoFirebase(() => questsCollectionRef ? query(questsCollectionRef, where('type', '==', 'shopping')) : null, [questsCollectionRef]);
 
   const { data: dailyQuests, isLoading: isDailyQuestsLoading } = useCollection<Quest>(dailyQuestsQuery);
@@ -48,9 +48,6 @@ function AIPlanner() {
   const [selectedDay, setSelectedDay] = useState<string | null>(initialUpcomingEvents[0]?.day || null);
 
   useEffect(() => {
-    // When the user is loaded and the player stats have been checked,
-    // if the playerStats don't exist, it means it's a new user.
-    // So, we create their initial data.
     if (user && !isPlayerStatsLoading && !playerStats) {
       const newUserDocRef = doc(firestore, 'users', user.uid);
       const initialStats: Omit<PlayerStats, 'rank'> = {
@@ -63,11 +60,9 @@ function AIPlanner() {
       };
       setDocumentNonBlocking(newUserDocRef, initialStats, { merge: true });
 
-      // Create initial quests for the new user
       const userQuestsRef = collection(firestore, 'users', user.uid, 'quests');
       [...initialDailyQuests, ...initialShoppingQuests].forEach(quest => {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { id, ...questData } = quest; // remove the static id
+        const { id, ...questData } = quest; 
         addDocumentNonBlocking(userQuestsRef, { ...questData, userId: user.uid });
       });
     }
@@ -84,15 +79,15 @@ function AIPlanner() {
       updateDocumentNonBlocking(questDocRef, { completed: true });
   
       const userDocRef = doc(firestore, 'users', user.uid);
-      let newXp = playerStats.xp + questToUpdate.xp;
-      const newTodayPoints = playerStats.todayPoints + questToUpdate.xp;
+      let newXp = playerStats.xp + questToUpdate.xpReward;
+      const newTodayPoints = playerStats.todayPoints + questToUpdate.xpReward;
       let newLevel = playerStats.level;
       let newXpToNext = playerStats.xpToNext;
   
       if (newXp >= newXpToNext) {
         newLevel += 1;
-        newXp = newXp - newXpToNext; // Carry over remaining XP
-        newXpToNext = Math.floor(newXpToNext * 1.5); // Increase XP for next level
+        newXp = newXp - newXpToNext; 
+        newXpToNext = Math.floor(newXpToNext * 1.5); 
   
         toast({
           title: '🎉 Level Up! 🎉',
@@ -107,21 +102,20 @@ function AIPlanner() {
         xpToNext: newXpToNext,
       });
   
-      setShowXPGain({show: true, xp: questToUpdate.xp});
+      setShowXPGain({show: true, xp: questToUpdate.xpReward});
       setTimeout(() => setShowXPGain({show: false, xp: 0}), 2000);
     }
   };
 
-  const handleCreateQuest = (questIdea: string, audioDataUri?: string) => {
+  const handleCreateQuest = (questTitle: string, audioDataUri?: string) => {
     if (!user || !questsCollectionRef) return;
     
-    const newQuest: Omit<Quest, 'id' | 'xp' | 'details' | 'color'> & {xp: number, details: string, color: 'purple' | 'green'} = {
-      title: questIdea,
+    const newQuest: Omit<Quest, 'id'> = {
+      title: questTitle,
       type: audioDataUri ? 'voice' : 'note',
-      xp: 25,
-      details: audioDataUri ? 'Voice Quest' : 'Newly created quest',
+      xpReward: 25,
+      description: audioDataUri ? 'Voice Quest' : 'Newly created quest',
       completed: false,
-      color: audioDataUri ? 'green' : 'purple',
       audioDataUri: audioDataUri,
       userId: user.uid,
     };
@@ -182,7 +176,7 @@ function AIPlanner() {
           <QuestList 
             title="Daily Quests"
             quests={dailyQuests || []}
-            icon="target"
+            icon="daily"
             onCompleteTask={handleCompleteTask}
           />
         </div>

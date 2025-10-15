@@ -80,7 +80,7 @@
         },
         "type": {
           "type": "string",
-          "description": "The type of quest (e.g., daily, shopping)."
+          "description": "The type of quest (e.g., daily, shopping, note, voice)."
         },
         "xpReward": {
           "type": "number",
@@ -94,13 +94,16 @@
         "completed": {
           "type": "boolean",
           "description": "Indicates whether the quest has been completed."
+        },
+        "audioDataUri": {
+          "type": "string",
+          "description": "A data URI for an audio recording, if the quest is a voice memo."
         }
       },
       "required": [
         "id",
         "userId",
         "title",
-        "description",
         "type",
         "xpReward",
         "completed"

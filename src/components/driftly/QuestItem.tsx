@@ -1,7 +1,7 @@
 'use client';
 
-import { Calendar, MessageSquare, MoreHorizontal, Mic, ShoppingCart } from 'lucide-react';
-import type { Quest } from '@/lib/types';
+import { Calendar, MessageSquare, MoreHorizontal, Mic, ShoppingCart, type LucideIcon } from 'lucide-react';
+import type { Quest, QuestType } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { transcribeAudio } from '@/ai/flows/transcribe-audio';
@@ -9,29 +9,38 @@ import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 
-
 interface QuestItemProps {
   quest: Quest;
   onComplete: () => void;
 }
 
-const colorConfig = {
-  purple: {
-    border: 'border-purple-500',
+const questTypeConfig: Record<QuestType, { icon: LucideIcon, color: string, checked: string, hover: string }> = {
+  note: {
+    icon: MessageSquare,
+    color: 'border-purple-500',
     checked: 'checked:bg-purple-600',
     hover: 'hover:border-purple-500/50',
   },
-  green: {
-    border: 'border-green-500',
+  voice: {
+    icon: Mic,
+    color: 'border-green-500',
     checked: 'checked:bg-green-600',
     hover: 'hover:border-green-500/50',
   },
-  emerald: {
-    border: 'border-emerald-500',
+  shopping: {
+    icon: ShoppingCart,
+    color: 'border-emerald-500',
     checked: 'checked:bg-emerald-600',
     hover: 'hover:border-emerald-500/50',
+  },
+  daily: {
+    icon: Calendar,
+    color: 'border-blue-500',
+    checked: 'checked:bg-blue-600',
+    hover: 'hover:border-blue-500/50',
   }
 };
+
 
 const ActionButtons = ({ quest }: { quest: Quest }) => {
   const { toast } = useToast();
@@ -109,7 +118,7 @@ const ActionButtons = ({ quest }: { quest: Quest }) => {
 };
 
 export default function QuestItem({ quest, onComplete }: QuestItemProps) {
-  const colors = colorConfig[quest.color];
+  const config = questTypeConfig[quest.type] || questTypeConfig.note;
 
   if (quest.completed) {
     return null; // Don't render completed quests
@@ -122,28 +131,28 @@ export default function QuestItem({ quest, onComplete }: QuestItemProps) {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.9 }}
       transition={{ duration: 0.3, ease: 'easeOut' }}
-      className={cn("bg-gradient-to-r from-gray-800 to-gray-900 border-2 border-gray-700 rounded-xl p-4 transition group cursor-pointer", colors.hover)}>
+      className={cn("bg-gradient-to-r from-gray-800 to-gray-900 border-2 border-gray-700 rounded-xl p-4 transition group cursor-pointer", config.hover)}>
       <div className="flex items-start gap-3">
         <input 
           type="checkbox" 
           id={`quest-${quest.id}`}
           onChange={onComplete}
           disabled={quest.completed}
-          className={cn("mt-1 w-5 h-5 rounded border-2 bg-gray-900 cursor-pointer form-checkbox", colors.border, colors.checked, 'focus:ring-0 focus:ring-offset-0')}
+          className={cn("mt-1 w-5 h-5 rounded border-2 bg-gray-900 cursor-pointer form-checkbox", config.color, config.checked, 'focus:ring-0 focus:ring-offset-0')}
         />
         <div className="flex-1">
           <div className="flex items-center flex-wrap gap-2 mb-1">
             <p className="text-gray-200 font-medium font-headline">{quest.title}</p>
-            <span className="text-xs bg-yellow-500/20 text-yellow-400 px-2 py-0.5 rounded-full border border-yellow-500/30">+{quest.xp} XP</span>
+            <span className="text-xs bg-yellow-500/20 text-yellow-400 px-2 py-0.5 rounded-full border border-yellow-500/30">+{quest.xpReward} XP</span>
             {quest.type === 'voice' && <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full border border-green-500/30">Voice Quest</span>}
           </div>
-          <p className="text-xs text-gray-500">{quest.details}</p>
+          {quest.description && <p className="text-xs text-gray-500">{quest.description}</p>}
         </div>
         <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 transition text-gray-500 hover:text-gray-300 h-6 w-6">
           <MoreHorizontal className="w-5 h-5" />
         </Button>
       </div>
-      <div className="flex gap-2 mt-3">
+      <div className="flex gap-2 mt-3 pl-8">
         <ActionButtons quest={quest} />
       </div>
     </motion.div>
