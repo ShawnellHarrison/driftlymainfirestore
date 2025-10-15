@@ -98,6 +98,19 @@
         "audioDataUri": {
           "type": "string",
           "description": "A data URI for an audio recording, if the quest is a voice memo."
+        },
+        "category": {
+          "type": "string",
+          "description": "The category of the quest (e.g., work, chore, social, learning, health, personal).",
+          "enum": [
+            "work",
+            "chore",
+            "social",
+            "learning",
+            "health",
+            "personal",
+            "other"
+          ]
         }
       },
       "required": [

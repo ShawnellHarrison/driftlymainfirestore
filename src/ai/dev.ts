@@ -6,3 +6,4 @@ import '@/ai/flows/provide-personalized-recommendations.ts';
 import '@/ai/flows/generate-new-quest.ts';
 import '@/ai/flows/transcribe-audio.ts';
 import '@/ai/flows/is-food-item.ts';
+import '@/ai/flows/categorize-quest.ts';

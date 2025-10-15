@@ -37,6 +37,8 @@ export interface Achievement {
 }
 
 export type QuestType = 'daily' | 'shopping' | 'note' | 'voice';
+export type QuestCategory = 'work' | 'chore' | 'social' | 'learning' | 'health' | 'personal' | 'other';
+
 
 export interface Quest {
   id: string;
@@ -48,4 +50,5 @@ export interface Quest {
   description?: string;
   deadline?: string;
   audioDataUri?: string;
+  category?: QuestCategory;
 }
