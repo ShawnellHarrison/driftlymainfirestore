@@ -10,7 +10,8 @@ export interface PlayerStats {
 }
 
 export interface Alert {
-  id: number;
+  id: string;
+  userId: string;
   title: string;
   time: string;
   location?: string;

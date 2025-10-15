@@ -1,20 +1,5 @@
 import { Flame, Target, Trophy } from 'lucide-react';
-import type { PlayerStats, Alert, UpcomingEvent, Achievement, Quest } from './types';
-
-export const initialPlayerStats: PlayerStats = {
-  level: 12,
-  xp: 2450,
-  xpToNext: 3000,
-  streak: 5,
-  todayPoints: 85,
-  dailyGoal: 100,
-};
-
-export const initialAlerts: Alert[] = [
-  { id: 1, title: "Team meeting", time: "2:00 PM", location: "Conference Room A", type: "meeting", urgent: false, points: 15 },
-  { id: 2, title: "Pick up groceries", time: "5:30 PM", type: "reminder", urgent: false, points: 10 },
-  { id: 3, title: "Project deadline", time: "11:59 PM", type: "deadline", urgent: true, points: 50 }
-];
+import type { Alert, UpcomingEvent, Achievement, Quest } from './types';
 
 export const initialUpcomingEvents: UpcomingEvent[] = [
   { date: "Oct 15", day: "Wed", events: 2, hasDeadline: true },
@@ -30,7 +15,7 @@ export const initialAchievements: Achievement[] = [
   { icon: Trophy, label: "Speed Demon", color: "text-yellow-500" }
 ];
 
-const sampleAudio = "data:audio/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKhAAJ9hY4QoYATwEAAAAAAACfQ3ZzaVRlcm1Vbml0RAAAAAAAAB9DdmVyc2lvblRpbWVMaW5lVHJhY3MajorQ3ZzaVRlcm1Vbml0VGltZWNvZGVTY2FsZQAAAAAAAAAAJu53aWR0aECYgGHIgY5WcnZzaVRlcm1Vbml0RAAAgAAAAB9DdmVyc2lvblRpbWVMaW5lVHJhY3OAAAAAAACAgICAgICAgIA1DdmVyc2lvblRpbWVMaW5lVHJhY3NfQ3ZlcnNpb25UaW1lTGluZVRyYWNrc19MYXN0VHJhY2tJRAAAgICAADdDdmVyc2lvblRpbWVMaW5lVHJhY3tzX0N2ZXJzaW9uVGltZUxpbmVUcmFja3NfTGFzdFRyYWNrSUQAgIAAADhDdmVyc2lvblRpbWVMaW5lVHJhY3tzX0N2ZXJzaW9uVGltZUxpbmVUcmFja3NfTGFzdFRyYWNrSUQAAAAAAAAAOCdDdmVyc2lvblRpbWVMaW5lVHJhY3tzX0N2ZXJzaW9uVGltZUxpbmVUcmFja3NfTGFzdFRyYWNrSUQAgICAADY2Q3ZlcnNpb25UaW1lTGluZVRyYWNrc19DdmVyc2lvblRpbWVMaW5lVHJhY2tzX0xhc3RUcmFja0lEAG23vViLgQCGk3ZpZGVvQ المستقرة compressureLevelGAA"
+const sampleAudio = "data:audio/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKhAAJ9hY4QoYATwEAAAAAAACfQ3ZzaVRlcm1Vbml0RAAAAAAAAB9DdmVyc2lvblRpbWVMaW5lVHJhY3MajorQ3ZzaVRlcm1Vbml0VGltZWNvZGVTY2FsZQAAAAAAAAAAJu53aWR0aECYgGHIgY5WcnZzaVRlcm1Vbml0RAAAgAAAAB9DdmVyc2lvblRpbWVMaW5lVHJhY3OAAAAAAACAgICAgICAgIA1DdmVyc2lvblRpbWVMaW5lVHJhY3NfQ3ZlcnNpb25UaW1lTGluZVRyYWNrc19MYXN0VHJhY2tJRAAAgICAADdDdmVyc2lvblRpbWVMaW5lVHJhY2tzX0N2ZXJzaW9uVGltZUxpbmVUcmFja3NfTGFzdFRyYWNrSUQAgIAAADhDdmVyc2lvblRpbWVMaW5lVHJhY3tzX0N2ZXJzaW9uVGltZUxpbmVUcmFja3NfTGFzdFRyYWNrSUQAAAAAAAAAOCdDdmVyc2lvblRpbWVMaW5lVHJhY3tzX0N2ZXJzaW9uVGltZUxpbmVUcmFja3NfTGFzdFRyYWNrSUQAgICAADY2Q3ZlcnNpb25UaW1lTGluZVRyYWNrc19DdmVyc2lvblRpbWVMaW5lVHJhY2tzX0xhc3RUcmFja0lEAG23vViLgQCGk3ZpZGVvQ المستقرة compressureLevelGAA"
 
 export const initialDailyQuests: Omit<Quest, 'id' | 'userId'>[] = [
   {
@@ -58,4 +43,10 @@ export const initialShoppingQuests: Omit<Quest, 'id' | 'userId'>[] = [
     description: 'Weekly grocery run.',
     completed: false,
   }
+];
+
+export const initialAlerts: Omit<Alert, 'id' | 'userId'>[] = [
+  { title: "Team meeting", time: "2:00 PM", location: "Conference Room A", type: "meeting", urgent: false, points: 15 },
+  { title: "Pick up groceries", time: "5:30 PM", type: "reminder", urgent: false, points: 10 },
+  { title: "Project deadline", time: "11:59 PM", type: "deadline", urgent: true, points: 50 }
 ];

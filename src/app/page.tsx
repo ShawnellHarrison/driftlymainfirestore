@@ -10,8 +10,8 @@ import {
 } from 'firebase/firestore';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 
-import { initialAlerts, initialUpcomingEvents, initialAchievements } from '@/lib/data';
-import type { Quest, PlayerStats } from '@/lib/types';
+import { initialUpcomingEvents, initialAchievements, initialAlerts } from '@/lib/data';
+import type { Quest, PlayerStats, Alert } from '@/lib/types';
 import Header from '@/components/driftly/Header';
 import AchievementsBar from '@/components/driftly/AchievementsBar';
 import QuestCalendar from '@/components/driftly/QuestCalendar';
@@ -48,6 +48,9 @@ function AIPlanner() {
   const questsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'quests') : null, [firestore, user]);
   const dailyQuestsQuery = useMemoFirebase(() => questsCollectionRef ? query(questsCollectionRef, where('type', 'in', ['note', 'voice', 'daily'])) : null, [questsCollectionRef]);
   const shoppingQuestsQuery = useMemoFirebase(() => questsCollectionRef ? query(questsCollectionRef, where('type', '==', 'shopping')) : null, [questsCollectionRef]);
+  
+  const alertsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'alerts') : null, [firestore, user]);
+  const { data: alerts, isLoading: isAlertsLoading } = useCollection<Alert>(alertsCollectionRef);
 
   const { data: dailyQuests, isLoading: isDailyQuestsLoading } = useCollection<Quest>(dailyQuestsQuery);
   const { data: shoppingQuests, isLoading: isShoppingQuestsLoading } = useCollection<Quest>(shoppingQuestsQuery);
@@ -77,6 +80,11 @@ function AIPlanner() {
       [...initialDailyQuests, ...initialShoppingQuests].forEach(quest => {
         const { ...questData } = quest; 
         addDocumentNonBlocking(userQuestsRef, { ...questData, userId: user.uid });
+      });
+
+      const userAlertsRef = collection(firestore, 'users', user.uid, 'alerts');
+      initialAlerts.forEach(alert => {
+        addDocumentNonBlocking(userAlertsRef, { ...alert, userId: user.uid });
       });
     }
   }, [user, playerStats, isPlayerStatsLoading, firestore]);
@@ -175,7 +183,7 @@ function AIPlanner() {
     setShowDeleteConfirm(false);
   };
 
-  const isLoading = isPlayerStatsLoading || isDailyQuestsLoading || isShoppingQuestsLoading;
+  const isLoading = isPlayerStatsLoading || isDailyQuestsLoading || isShoppingQuestsLoading || isAlertsLoading;
 
   if (isLoading || !playerStats) {
      return (
@@ -202,7 +210,7 @@ function AIPlanner() {
           selectedDay={selectedDay}
           onDeleteAllQuests={() => setShowDeleteConfirm(true)}
         />
-        <ActiveMissions alerts={initialAlerts} />
+        <ActiveMissions alerts={alerts || []} />
         
         <AchievementsBar achievements={initialAchievements} />
 
