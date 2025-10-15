@@ -9,17 +9,20 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { format } from 'date-fns';
 
 interface HeaderProps {
   playerStats: PlayerStats;
   showCalendar: boolean;
   onToggleCalendar: () => void;
   onDeleteAllQuests: () => void;
-  selectedDate: string | null;
-  selectedDay: string | null;
 }
 
-export default function Header({ playerStats, showCalendar, onToggleCalendar, onDeleteAllQuests, selectedDate, selectedDay }: HeaderProps) {
+export default function Header({ playerStats, showCalendar, onToggleCalendar, onDeleteAllQuests }: HeaderProps) {
+  const currentDate = new Date();
+  const dayName = format(currentDate, 'EEEE');
+  const formattedDate = format(currentDate, 'MMMM d, yyyy');
+
   return (
     <header className="bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 p-6 text-white relative overflow-hidden font-headline">
       <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent)]" />
@@ -57,8 +60,8 @@ export default function Header({ playerStats, showCalendar, onToggleCalendar, on
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-            <h1 className="text-2xl font-bold mb-1">{selectedDay ? `${selectedDay}'s Quest` : 'Tuesday Quest'}</h1>
-            <p className="text-purple-200 text-sm font-body">{selectedDate ? selectedDate : "October 14, 2025"}</p>
+            <h1 className="text-2xl font-bold mb-1">{dayName}'s Quests</h1>
+            <p className="text-purple-200 text-sm font-body">{formattedDate}</p>
           </div>
         </div>
         <XpBar xp={playerStats.xp} xpToNext={playerStats.xpToNext} />

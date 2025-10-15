@@ -8,7 +8,7 @@ interface QuestCalendarProps {
   upcomingEvents: UpcomingEvent[];
   onClose: () => void;
   selectedDate: string | null;
-  onDateSelect: (date: string, day: string) => void;
+  onDateSelect: (date: string) => void;
 }
 
 export default function QuestCalendar({ upcomingEvents, onClose, selectedDate, onDateSelect }: QuestCalendarProps) {
@@ -26,7 +26,7 @@ export default function QuestCalendar({ upcomingEvents, onClose, selectedDate, o
         {upcomingEvents.map((day, idx) => (
           <button
             key={idx}
-            onClick={() => onDateSelect(day.date, day.day)}
+            onClick={() => onDateSelect(day.date)}
             className={cn(
               `relative p-3 rounded-xl transition text-left`,
               selectedDate === day.date 

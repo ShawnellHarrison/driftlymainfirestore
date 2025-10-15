@@ -91,7 +91,6 @@ function AIPlanner() {
 
 
   const [selectedDate, setSelectedDate] = useState<string | null>(initialUpcomingEvents[0]?.date || null);
-  const [selectedDay, setSelectedDay] = useState<string | null>(initialUpcomingEvents[0]?.day || null);
 
 
   const handleCompleteTask = (questId: string) => {
@@ -171,9 +170,8 @@ function AIPlanner() {
     addDocumentNonBlocking(questsCollectionRef, newQuest);
   };
   
-  const handleDateSelect = (date: string, day: string) => {
+  const handleDateSelect = (date: string) => {
     setSelectedDate(date);
-    setSelectedDay(day);
   };
 
   const handleDeleteAllQuests = async () => {
@@ -212,8 +210,6 @@ function AIPlanner() {
           playerStats={playerStats}
           showCalendar={showCalendar}
           onToggleCalendar={() => setShowCalendar(prev => !prev)}
-          selectedDate={selectedDate}
-          selectedDay={selectedDay}
           onDeleteAllQuests={() => setShowDeleteConfirm(true)}
         />
         <ActiveMissions alerts={alerts || []} />
