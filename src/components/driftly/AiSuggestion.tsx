@@ -46,7 +46,8 @@ export default function AiSuggestion({ quests, playerStats }: AiSuggestionProps)
     };
 
     getRecommendation();
-  }, [quests, playerStats]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Empty dependency array ensures this runs only once
 
   if (loading || skipped || !recommendation) {
     return null; // Or a loading skeleton
