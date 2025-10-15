@@ -150,7 +150,7 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
           </div>
         </form>
         
-        {inputFocused && (
+        {inputFocused && questIdea && (
            <Button 
             onClick={handleAiSubmit}
             size="sm"
