@@ -76,7 +76,10 @@ const ActionButtons = ({ quest }: { quest: Quest }) => {
             <Calendar className="w-3 h-3" />
             Schedule
           </Button>
-          <Button className="flex items-center gap-1 text-xs bg-gray-700 text-gray-400 px-3 py-1.5 rounded-full hover:bg-gray-600 transition h-auto">
+          <Button 
+            className="flex items-center gap-1 text-xs bg-gray-700 text-gray-400 px-3 py-1.5 rounded-full hover:bg-gray-600 transition h-auto"
+            onClick={() => toast({ title: "Quick Tip!", description: "Edit your quest title to add more details, or use the AI generator for complex tasks!"})}
+          >
             <MessageSquare className="w-3 h-3" />
             Add details
           </Button>
