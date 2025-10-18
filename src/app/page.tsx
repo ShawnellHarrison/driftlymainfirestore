@@ -93,7 +93,7 @@ function AIPlanner() {
 
 
   const handleCompleteTask = (questId: string) => {
-    if (!user || !playerStats || !allQuests) return;
+    if (!user || !playerStats || !allQuests || !firestore) return;
   
     const questToUpdate = allQuests.find(q => q.id === questId);
   
@@ -107,7 +107,7 @@ function AIPlanner() {
       let newLevel = playerStats.level;
       let newXpToNext = playerStats.xpToNext;
   
-      if (newXp >= newXpToNext) {
+      while (newXp >= newXpToNext) {
         newLevel += 1;
         newXp = newXp - newXpToNext; 
         newXpToNext = Math.floor(newXpToNext * 1.5); 
@@ -175,7 +175,8 @@ function AIPlanner() {
   };
 
   const handleDeleteAllQuests = async () => {
-    if (!questsCollectionRef) return;
+    if (!user || !firestore) return;
+    const questsCollectionRef = collection(firestore, 'users', user.uid, 'quests');
     const querySnapshot = await getDocs(questsCollectionRef);
     querySnapshot.forEach((docSnapshot) => {
       deleteDocumentNonBlocking(doc(questsCollectionRef, docSnapshot.id));
@@ -219,7 +220,6 @@ function AIPlanner() {
 
         {showCalendar && (
           <QuestCalendar 
-            upcomingEvents={initialUpcomingEvents}
             onClose={() => setShowCalendar(false)}
             selectedDate={selectedDate}
             onDateSelect={handleDateSelect}
