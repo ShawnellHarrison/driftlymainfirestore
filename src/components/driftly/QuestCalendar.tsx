@@ -3,6 +3,7 @@ import { X, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Calendar } from '@/components/ui/calendar';
+import { format } from 'date-fns';
 
 interface QuestCalendarProps {
   onClose: () => void;
@@ -11,6 +12,7 @@ interface QuestCalendarProps {
 }
 
 export default function QuestCalendar({ onClose, selectedDate, onDateSelect }: QuestCalendarProps) {
+  const selectedDayName = format(selectedDate, 'EEEE');
 
   return (
     <div className="bg-gray-800 p-4 border-b border-gray-700">
@@ -40,7 +42,7 @@ export default function QuestCalendar({ onClose, selectedDate, onDateSelect }: Q
       <div className="mt-4 bg-gradient-to-r from-purple-900/50 to-blue-900/50 rounded-xl p-3 flex items-start gap-2 border border-purple-500/30">
         <Sparkles className="w-4 h-4 text-purple-400 flex-shrink-0 mt-0.5" />
         <p className="text-xs text-gray-300">
-          Complete all Wednesday missions for a <span className="text-yellow-400 font-bold">2x XP bonus</span>! 🎯
+          Complete all {selectedDayName} missions for a <span className="text-yellow-400 font-bold">2x XP bonus</span>! 🎯
         </p>
       </div>
     </div>
