@@ -4,7 +4,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents a user within the Questify application.",
+      "description": "Represents a user within the Driftly application.",
       "properties": {
         "id": {
           "type": "string",
@@ -60,7 +60,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Quest",
       "type": "object",
-      "description": "Represents a quest within the Questify application.",
+      "description": "Represents a quest within the Driftly application.",
       "properties": {
         "id": {
           "type": "string",
