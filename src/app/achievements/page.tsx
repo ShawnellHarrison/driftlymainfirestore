@@ -1,13 +1,15 @@
 'use client';
 
-import { allAchievements } from '@/lib/data';
-import type { Achievement } from '@/lib/types';
+import { allAchievements as staticAchievements } from '@/lib/data';
+import type { Achievement, PlayerStats, Quest } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Check, Trophy } from 'lucide-react';
+import { ArrowLeft, Check, Sparkles, Trophy } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
 import AuthGuard from '@/components/auth/AuthGuard';
+import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 
 const AchievementItem = ({ achievement }: { achievement: Achievement }) => {
   return (
@@ -41,6 +43,56 @@ const AchievementItem = ({ achievement }: { achievement: Achievement }) => {
 
 
 function AchievementsPage() {
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const userDocRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
+  const { data: playerStats, isLoading: isPlayerStatsLoading } = useDoc<PlayerStats>(userDocRef);
+
+  const questsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'quests') : null, [firestore, user]);
+  const { data: allQuests, isLoading: isAllQuestsLoading } = useCollection<Quest>(questsCollectionRef);
+
+  if (isPlayerStatsLoading || isAllQuestsLoading || !playerStats || !allQuests) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 p-4 text-white">
+        <Sparkles className="h-16 w-16 animate-spin text-purple-400" />
+        <p className="mt-4 text-lg">Loading Achievements...</p>
+      </div>
+    );
+  }
+
+  const completedQuestsCount = allQuests.filter(q => q.completed).length;
+
+  const allAchievements = staticAchievements.map(ach => {
+    let unlocked = false;
+    switch (ach.id) {
+        case '1': // First Quest
+            unlocked = completedQuestsCount > 0;
+            break;
+        case '2': // 3 Day Streak
+            unlocked = playerStats.streak >= 3;
+            break;
+        case '3': // Level 5
+            unlocked = playerStats.level >= 5;
+            break;
+        case '4': // Daily Goal Smasher
+            unlocked = playerStats.todayPoints > (playerStats.dailyGoal * 1.5);
+            break;
+        case '5': // AI Collaborator
+            unlocked = allQuests.some(q => q.description?.startsWith('* '));
+            break;
+        case '6': // Quest Master
+            unlocked = completedQuestsCount >= 25;
+            break;
+        case '7': // Week Planner - simplified check
+            unlocked = allQuests.length >= 7;
+            break;
+        default:
+            unlocked = false;
+    }
+    return { ...ach, unlocked };
+  });
+
   const unlockedCount = allAchievements.filter(a => a.unlocked).length;
   const totalCount = allAchievements.length;
 

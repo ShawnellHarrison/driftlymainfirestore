@@ -15,7 +15,7 @@ import {
   updateDocumentNonBlocking,
 } from '@/firebase/non-blocking-updates';
 
-import { initialUpcomingEvents, initialAchievements, initialAlerts } from '@/lib/data';
+import { allAchievements, initialAlerts } from '@/lib/data';
 import type { Quest, PlayerStats, Alert, QuestType, QuestCategory } from '@/lib/types';
 import Header from '@/components/driftly/Header';
 import AchievementsBar from '@/components/driftly/AchievementsBar';
@@ -28,7 +28,6 @@ import ActiveMissions from '@/components/driftly/ActiveMissions';
 import { Sparkles } from 'lucide-react';
 import AuthGuard from '@/components/auth/AuthGuard';
 import { useToast } from '@/hooks/use-toast';
-import { initialDailyQuests, initialShoppingQuests } from '@/lib/data';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -52,6 +51,7 @@ function AIPlanner() {
   const userDocRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
   
   const { data: playerStats, isLoading: isPlayerStatsLoading } = useDoc<PlayerStats>(userDocRef, () => {
+    // This function provides the initial data only if the document doesn't exist.
     const initialStats: PlayerStats = {
       level: 1,
       xp: 0,
@@ -61,12 +61,8 @@ function AIPlanner() {
       dailyGoal: 100,
     };
 
+    // Seed initial alerts for a new user
     if (user) {
-        const userQuestsRef = collection(firestore, 'users', user.uid, 'quests');
-        [...initialDailyQuests, ...initialShoppingQuests].forEach(quest => {
-            addDocumentNonBlocking(userQuestsRef, { ...quest, userId: user.uid });
-        });
-
         const userAlertsRef = collection(firestore, 'users', user.uid, 'alerts');
         initialAlerts.forEach(alert => {
             addDocumentNonBlocking(userAlertsRef, { ...alert, userId: user.uid });
@@ -212,7 +208,7 @@ function AIPlanner() {
 
   const isLoading = isPlayerStatsLoading || isAllQuestsLoading || isShoppingQuestsLoading || isAlertsLoading;
 
-  if (isLoading || !playerStats) {
+  if (isLoading || !playerStats || !allQuests) {
      return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 p-4 text-white">
         <Sparkles className="h-16 w-16 animate-spin text-purple-400" />
@@ -221,7 +217,39 @@ function AIPlanner() {
     );
   }
 
-  const otherQuests = allQuests?.filter(q => q.type !== 'shopping') || [];
+  const otherQuests = allQuests.filter(q => q.type !== 'shopping');
+  const completedQuestsCount = allQuests.filter(q => q.completed).length;
+
+  const dynamicAchievements = allAchievements.map(ach => {
+    let unlocked = false;
+    switch (ach.id) {
+        case '1': // First Quest
+            unlocked = completedQuestsCount > 0;
+            break;
+        case '2': // 3 Day Streak
+            unlocked = playerStats.streak >= 3;
+            break;
+        case '3': // Level 5
+            unlocked = playerStats.level >= 5;
+            break;
+        case '4': // Daily Goal Smasher
+            unlocked = playerStats.todayPoints > (playerStats.dailyGoal * 1.5);
+            break;
+        case '5': // AI Collaborator
+            unlocked = allQuests.some(q => q.description?.startsWith('* ')); // A proxy for AI generation
+            break;
+        case '6': // Quest Master
+            unlocked = completedQuestsCount >= 25;
+            break;
+        // '7' is more complex, can be added later
+        default:
+            unlocked = false;
+    }
+    return { ...ach, unlocked };
+  });
+
+  const recentAchievements = dynamicAchievements.filter(a => a.unlocked).slice(0, 3);
+
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 p-4 font-body">
@@ -238,7 +266,7 @@ function AIPlanner() {
         />
         <ActiveMissions alerts={alerts || []} />
         
-        <AchievementsBar achievements={initialAchievements} />
+        <AchievementsBar achievements={recentAchievements} />
 
         {showCalendar && (
           <QuestCalendar 

@@ -6,6 +6,10 @@ interface AchievementsBarProps {
 }
 
 export default function AchievementsBar({ achievements }: AchievementsBarProps) {
+  if (achievements.length === 0) {
+    return null;
+  }
+  
   return (
     <Link href="/achievements" className="block bg-gradient-to-r from-gray-800 to-gray-900 px-4 py-3 border-y border-gray-700 hover:bg-gray-700/50 transition-colors">
       <div className="flex items-center gap-3 overflow-x-auto">
