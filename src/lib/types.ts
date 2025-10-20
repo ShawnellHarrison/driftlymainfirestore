@@ -51,4 +51,36 @@ export interface Quest {
   deadline?: string;
   audioDataUri?: string;
   category?: QuestCategory;
+  // Work
+  projectName?: string;
+  priority?: 'low' | 'medium' | 'high';
+  estimatedTime?: string;
+  relatedContact?: string;
+  // Chore
+  location?: string;
+  recurring?: 'daily' | 'weekly' | 'monthly';
+  shoppingList?: string[];
+  // Social
+  eventName?: string;
+  eventDateTime?: string;
+  peopleInvolved?: string[];
+  rsvpStatus?: string;
+  // Learning
+  skill?: string;
+  resourceName?: string;
+  progressTracker?: string;
+  timeCommitment?: string;
+  relatedMaterials?: string[];
+  // Health
+  healthType?: 'exercise' | 'appointment' | 'mental health' | 'nutrition';
+  frequency?: string;
+  duration?: string;
+  doctorName?: string;
+  metrics?: string;
+  // Personal
+  goalType?: string;
+  resourcesRequired?: string;
+  progressNotes?: string;
 }
+
+    

@@ -1,6 +1,9 @@
 'use client';
 
-import { Calendar, MessageSquare, MoreHorizontal, Mic, ShoppingCart, type LucideIcon, CheckCircle } from 'lucide-react';
+import {
+  Calendar, MessageSquare, MoreHorizontal, Mic, ShoppingCart, type LucideIcon, CheckCircle,
+  Briefcase, Clock, User, MapPin, Repeat, Users, BookOpen, Target, Activity, Tag, Info
+} from 'lucide-react';
 import type { Quest, QuestType } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -40,6 +43,61 @@ const questTypeConfig: Record<QuestType, { icon: LucideIcon, color: string, chec
     checked: 'checked:bg-blue-600',
     hover: 'hover:border-blue-500/50',
   }
+};
+
+const DetailChip = ({ icon: Icon, text, color }: { icon: LucideIcon, text: string, color?: string }) => {
+  if (!text) return null;
+  return (
+    <div className={cn("flex items-center gap-1.5 text-xs text-gray-400 bg-gray-700/50 px-2 py-1 rounded-full", color)}>
+      <Icon className="w-3 h-3" />
+      <span>{text}</span>
+    </div>
+  );
+};
+
+const QuestSpecificDetails = ({ quest }: { quest: Quest }) => {
+  const details = [];
+
+  switch (quest.category) {
+    case 'work':
+      if (quest.projectName) details.push(<DetailChip key="project" icon={Briefcase} text={quest.projectName} />);
+      if (quest.deadline) details.push(<DetailChip key="deadline" icon={Calendar} text={quest.deadline} />);
+      if (quest.priority) details.push(<DetailChip key="priority" icon={Info} text={`${quest.priority} priority`} />);
+      if (quest.estimatedTime) details.push(<DetailChip key="time" icon={Clock} text={quest.estimatedTime} />);
+      break;
+    case 'chore':
+      if (quest.location) details.push(<DetailChip key="location" icon={MapPin} text={quest.location} />);
+      if (quest.recurring) details.push(<DetailChip key="recurring" icon={Repeat} text={quest.recurring} />);
+      break;
+    case 'social':
+      if (quest.eventName) details.push(<DetailChip key="event" icon={Calendar} text={quest.eventName} />);
+      if (quest.location) details.push(<DetailChip key="location" icon={MapPin} text={quest.location} />);
+      if (quest.peopleInvolved && quest.peopleInvolved.length > 0) details.push(<DetailChip key="people" icon={Users} text={`${quest.peopleInvolved.length} people`} />);
+      break;
+    case 'learning':
+      if (quest.skill) details.push(<DetailChip key="skill" icon={BookOpen} text={quest.skill} />);
+      if (quest.timeCommitment) details.push(<DetailChip key="commitment" icon={Clock} text={quest.timeCommitment} />);
+      break;
+    case 'health':
+      if (quest.healthType) details.push(<DetailChip key="healthType" icon={Activity} text={quest.healthType} />);
+      if (quest.duration) details.push(<DetailChip key="duration" icon={Clock} text={quest.duration} />);
+      if (quest.doctorName) details.push(<DetailChip key="doctor" icon={User} text={quest.doctorName} />);
+      break;
+    case 'personal':
+      if (quest.goalType) details.push(<DetailChip key="goal" icon={Target} text={quest.goalType} />);
+      break;
+    default:
+      if (quest.category) details.push(<DetailChip key="category" icon={Tag} text={quest.category} />);
+      break;
+  }
+
+  if (details.length === 0) return null;
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 mt-2">
+      {details}
+    </div>
+  );
 };
 
 
@@ -184,6 +242,7 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
              {isHealthQuest && !quest.completed && <span className="text-xs bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full border border-red-500/30">Health</span>}
           </div>
           <QuestDescription description={quest.description || ''} />
+          {!quest.completed && <QuestSpecificDetails quest={quest} />}
         </div>
         {!quest.completed && (
           <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 transition text-gray-500 hover:text-gray-300 h-6 w-6">
@@ -199,3 +258,5 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
     </motion.div>
   );
 }
+
+    

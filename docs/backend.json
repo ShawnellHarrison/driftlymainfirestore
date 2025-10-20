@@ -62,65 +62,42 @@
       "type": "object",
       "description": "Represents a quest within the Driftly application.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the quest."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N Quest)"
-        },
-        "title": {
-          "type": "string",
-          "description": "The title of the quest."
-        },
-        "description": {
-          "type": "string",
-          "description": "A description of the quest."
-        },
-        "type": {
-          "type": "string",
-          "description": "The type of quest (e.g., daily, shopping, note, voice)."
-        },
-        "xpReward": {
-          "type": "number",
-          "description": "The XP reward for completing the quest."
-        },
-        "deadline": {
-          "type": "string",
-          "description": "The deadline for the quest.",
-          "format": "date-time"
-        },
-        "completed": {
-          "type": "boolean",
-          "description": "Indicates whether the quest has been completed."
-        },
-        "audioDataUri": {
-          "type": "string",
-          "description": "A data URI for an audio recording, if the quest is a voice memo."
-        },
-        "category": {
-          "type": "string",
-          "description": "The category of the quest (e.g., work, chore, social, learning, health, personal).",
-          "enum": [
-            "work",
-            "chore",
-            "social",
-            "learning",
-            "health",
-            "personal",
-            "other"
-          ]
-        }
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "type": { "type": "string", "enum": ["daily", "shopping", "note", "voice"] },
+        "xpReward": { "type": "number" },
+        "deadline": { "type": "string", "format": "date-time" },
+        "completed": { "type": "boolean" },
+        "audioDataUri": { "type": "string" },
+        "category": { "type": "string", "enum": ["work", "chore", "social", "learning", "health", "personal", "other"] },
+        "projectName": { "type": "string" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "estimatedTime": { "type": "string" },
+        "relatedContact": { "type": "string" },
+        "location": { "type": "string" },
+        "recurring": { "type": "string", "enum": ["daily", "weekly", "monthly"] },
+        "shoppingList": { "type": "array", "items": { "type": "string" } },
+        "eventName": { "type": "string" },
+        "eventDateTime": { "type": "string", "format": "date-time" },
+        "peopleInvolved": { "type": "array", "items": { "type": "string" } },
+        "rsvpStatus": { "type": "string" },
+        "skill": { "type": "string" },
+        "resourceName": { "type": "string" },
+        "progressTracker": { "type": "string" },
+        "timeCommitment": { "type": "string" },
+        "relatedMaterials": { "type": "array", "items": { "type": "string" } },
+        "healthType": { "type": "string", "enum": ["exercise", "appointment", "mental health", "nutrition"] },
+        "frequency": { "type": "string" },
+        "duration": { "type": "string" },
+        "doctorName": { "type": "string" },
+        "metrics": { "type": "string" },
+        "goalType": { "type": "string" },
+        "resourcesRequired": { "type": "string" },
+        "progressNotes": { "type": "string" }
       },
-      "required": [
-        "id",
-        "userId",
-        "title",
-        "type",
-        "xpReward",
-        "completed"
-      ]
+      "required": ["id", "userId", "title", "type", "xpReward", "completed"]
     },
     "Alert": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -282,3 +259,5 @@
     }
   }
 }
+
+    
