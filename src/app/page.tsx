@@ -136,7 +136,7 @@ function AIPlanner() {
     let newQuest: Omit<Quest, 'id'>;
 
     if (aiResult) {
-      const questDetails = `Subtasks: ${aiResult.subtasks.join(', ')}. Difficulty: ${aiResult.difficulty}.`;
+      const questDetails = `* ${aiResult.subtasks.join('\n* ')}\n\nDifficulty: ${aiResult.difficulty}.`;
       newQuest = {
         title: aiResult.questName,
         type: typeOverride || 'daily',

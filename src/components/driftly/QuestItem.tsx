@@ -120,6 +120,24 @@ const ActionButtons = ({ quest }: { quest: Quest }) => {
   }
 };
 
+const QuestDescription = ({ description }: { description: string }) => {
+  if (!description) return null;
+
+  // Check if the description contains list-like formatting
+  if (description.includes('* ')) {
+    const lines = description.split('\n').filter(line => line.trim() !== '');
+    return (
+      <ul className="text-xs text-gray-500 list-disc pl-5 space-y-1 mt-1">
+        {lines.map((line, index) => (
+          <li key={index} className="text-gray-400">{line.replace('* ', '')}</li>
+        ))}
+      </ul>
+    );
+  }
+
+  return <p className="text-xs text-gray-500">{description}</p>;
+};
+
 export default function QuestItem({ quest, onComplete }: QuestItemProps) {
   const config = questTypeConfig[quest.type] || questTypeConfig.note;
 
@@ -152,7 +170,7 @@ export default function QuestItem({ quest, onComplete }: QuestItemProps) {
             {quest.completed && <CheckCircle className="w-4 h-4 text-green-500" />}
             {quest.type === 'voice' && !quest.completed && <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full border border-green-500/30">Voice Quest</span>}
           </div>
-          {quest.description && <p className="text-xs text-gray-500">{quest.description}</p>}
+          <QuestDescription description={quest.description || ''} />
         </div>
         {!quest.completed && (
           <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 transition text-gray-500 hover:text-gray-300 h-6 w-6">
