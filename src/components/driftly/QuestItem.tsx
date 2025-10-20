@@ -149,6 +149,9 @@ const QuestDescription = ({ description }: { description: string }) => {
 
 export default function QuestItem({ quest, onComplete, onEditDetails }: QuestItemProps) {
   const config = questTypeConfig[quest.type] || questTypeConfig.note;
+  const isHealthQuest = quest.category === 'health';
+  const borderColor = isHealthQuest ? 'border-red-500' : config.color;
+  const checkedColor = isHealthQuest ? 'checked:bg-red-600' : config.checked;
 
   return (
     <motion.div
@@ -168,7 +171,7 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
           onChange={onComplete}
           checked={quest.completed}
           disabled={quest.completed}
-          className={cn("mt-1 w-5 h-5 rounded border-2 bg-gray-900 form-checkbox", config.color, config.checked, quest.completed ? "cursor-not-allowed" : "cursor-pointer", 'focus:ring-0 focus:ring-offset-0')}
+          className={cn("mt-1 w-5 h-5 rounded border-2 bg-gray-900 form-checkbox", borderColor, checkedColor, quest.completed ? "cursor-not-allowed" : "cursor-pointer", 'focus:ring-0 focus:ring-offset-0')}
         />
         <div className="flex-1">
           <div className="flex items-center flex-wrap gap-2 mb-1">
@@ -178,6 +181,7 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
             {!quest.completed && <span className="text-xs bg-yellow-500/20 text-yellow-400 px-2 py-0.5 rounded-full border border-yellow-500/30">+{quest.xpReward} XP</span>}
             {quest.completed && <CheckCircle className="w-4 h-4 text-green-500" />}
             {quest.type === 'voice' && !quest.completed && <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full border border-green-500/30">Voice Quest</span>}
+             {isHealthQuest && !quest.completed && <span className="text-xs bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full border border-red-500/30">Health</span>}
           </div>
           <QuestDescription description={quest.description || ''} />
         </div>
