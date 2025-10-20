@@ -12,6 +12,7 @@ interface QuestListProps {
   quests: Quest[];
   icon: QuestType | 'daily';
   onCompleteTask: (id: string) => void;
+  onEditDetails: (quest: Quest) => void;
   allowFiltering?: boolean;
 }
 
@@ -57,7 +58,7 @@ const categoryFilters: { name: QuestCategory | 'all', icon: LucideIcon }[] = [
 ];
 
 
-export default function QuestList({ title, quests, icon, onCompleteTask, allowFiltering = false }: QuestListProps) {
+export default function QuestList({ title, quests, icon, onCompleteTask, onEditDetails, allowFiltering = false }: QuestListProps) {
   const [isExpanded, setIsExpanded] = useState(true);
   const [showCompleted, setShowCompleted] = useState(false);
   const [activeFilter, setActiveFilter] = useState<QuestCategory | 'all'>('all');
@@ -118,7 +119,7 @@ export default function QuestList({ title, quests, icon, onCompleteTask, allowFi
         <div className="space-y-3">
           <AnimatePresence>
             {uncompletedQuests.map(quest => (
-              <QuestItem key={quest.id} quest={quest} onComplete={() => onCompleteTask(quest.id)} />
+              <QuestItem key={quest.id} quest={quest} onComplete={() => onCompleteTask(quest.id)} onEditDetails={onEditDetails} />
             ))}
           </AnimatePresence>
           
@@ -139,7 +140,7 @@ export default function QuestList({ title, quests, icon, onCompleteTask, allowFi
             <div className="space-y-3 pt-2">
               <AnimatePresence>
                 {completedQuests.map(quest => (
-                  <QuestItem key={quest.id} quest={quest} onComplete={() => {}} />
+                  <QuestItem key={quest.id} quest={quest} onComplete={() => {}} onEditDetails={onEditDetails} />
                 ))}
               </AnimatePresence>
             </div>

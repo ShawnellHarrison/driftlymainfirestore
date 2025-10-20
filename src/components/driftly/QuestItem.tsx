@@ -12,6 +12,7 @@ import { motion } from 'framer-motion';
 interface QuestItemProps {
   quest: Quest;
   onComplete: () => void;
+  onEditDetails: (quest: Quest) => void;
 }
 
 const questTypeConfig: Record<QuestType, { icon: LucideIcon, color: string, checked: string, hover: string }> = {
@@ -42,7 +43,7 @@ const questTypeConfig: Record<QuestType, { icon: LucideIcon, color: string, chec
 };
 
 
-const ActionButtons = ({ quest }: { quest: Quest }) => {
+const ActionButtons = ({ quest, onEditDetails }: { quest: Quest; onEditDetails: (quest: Quest) => void; }) => {
   const { toast } = useToast();
   const [isTranscribing, setIsTranscribing] = useState(false);
 
@@ -78,7 +79,7 @@ const ActionButtons = ({ quest }: { quest: Quest }) => {
           </Button>
           <Button 
             className="flex items-center gap-1 text-xs bg-gray-700 text-gray-400 px-3 py-1.5 rounded-full hover:bg-gray-600 transition h-auto"
-            onClick={() => toast({ title: "Quick Tip!", description: "Edit your quest title to add more details, or use the AI generator for complex tasks!"})}
+            onClick={() => onEditDetails(quest)}
           >
             <MessageSquare className="w-3 h-3" />
             Add details
@@ -110,13 +111,21 @@ const ActionButtons = ({ quest }: { quest: Quest }) => {
       );
     case 'shopping':
       return (
-        <Button className="flex items-center gap-1 text-xs bg-emerald-500/20 text-emerald-400 px-3 py-1.5 rounded-full hover:bg-emerald-500/30 transition border border-emerald-500/30 h-auto">
+        <Button className="flex items-center gap-1 text-xs bg-emerald-500/20 text-emerald-400 px-3 py-1.5 rounded-full hover:bg-emerald-500/30 transition border border-emerald-500/30 h-auto" onClick={() => onEditDetails(quest)}>
           <ShoppingCart className="w-3 h-3" />
           Add to list
         </Button>
       );
     default:
-      return null;
+      return (
+         <Button 
+            className="flex items-center gap-1 text-xs bg-gray-700 text-gray-400 px-3 py-1.5 rounded-full hover:bg-gray-600 transition h-auto"
+            onClick={() => onEditDetails(quest)}
+          >
+            <MessageSquare className="w-3 h-3" />
+            Add details
+          </Button>
+      );
   }
 };
 
@@ -138,7 +147,7 @@ const QuestDescription = ({ description }: { description: string }) => {
   return <p className="text-xs text-gray-500">{description}</p>;
 };
 
-export default function QuestItem({ quest, onComplete }: QuestItemProps) {
+export default function QuestItem({ quest, onComplete, onEditDetails }: QuestItemProps) {
   const config = questTypeConfig[quest.type] || questTypeConfig.note;
 
   return (
@@ -180,7 +189,7 @@ export default function QuestItem({ quest, onComplete }: QuestItemProps) {
       </div>
       {!quest.completed && (
         <div className="flex gap-2 mt-3 pl-8">
-          <ActionButtons quest={quest} />
+          <ActionButtons quest={quest} onEditDetails={onEditDetails} />
         </div>
       )}
     </motion.div>

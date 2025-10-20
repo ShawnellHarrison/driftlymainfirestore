@@ -40,6 +40,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { GenerateNewQuestOutput } from '@/ai/flows/generate-new-quest';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 
 
 function AIPlanner() {
@@ -89,7 +91,27 @@ function AIPlanner() {
   const [showXPGain, setShowXPGain] = useState<{show: boolean, xp: number}>({show: false, xp: 0});
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [editingQuest, setEditingQuest] = useState<Quest | null>(null);
+  const [questDetails, setQuestDetails] = useState('');
 
+
+  const handleUpdateQuestDetails = () => {
+    if (editingQuest && user) {
+      const questDocRef = doc(firestore, 'users', user.uid, 'quests', editingQuest.id);
+      updateDocumentNonBlocking(questDocRef, { description: questDetails });
+      toast({
+        title: 'Quest Updated',
+        description: 'Your quest details have been saved.',
+      });
+      setEditingQuest(null);
+      setQuestDetails('');
+    }
+  };
+
+  const handleOpenEditDialog = (quest: Quest) => {
+    setEditingQuest(quest);
+    setQuestDetails(quest.description || '');
+  };
 
 
   const handleCompleteTask = (questId: string) => {
@@ -136,7 +158,7 @@ function AIPlanner() {
     let newQuest: Omit<Quest, 'id'>;
 
     if (aiResult) {
-      const questDetails = `* ${aiResult.subtasks.join('\n* ')}\n\nDifficulty: ${aiResult.difficulty}.`;
+      const questDetails = `* ${aiResult.subtasks.join('\n* ')}`;
       newQuest = {
         title: aiResult.questName,
         type: typeOverride || 'daily',
@@ -236,6 +258,7 @@ function AIPlanner() {
             quests={otherQuests}
             icon="daily"
             onCompleteTask={handleCompleteTask}
+            onEditDetails={handleOpenEditDialog}
             allowFiltering={true}
           />
         </div>
@@ -246,6 +269,7 @@ function AIPlanner() {
             quests={shoppingQuests || []}
             icon="shopping"
             onCompleteTask={handleCompleteTask}
+            onEditDetails={handleOpenEditDialog}
           />
         </div>
         
@@ -267,6 +291,31 @@ function AIPlanner() {
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction onClick={handleDeleteAllQuests}>Continue</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog open={!!editingQuest} onOpenChange={(open) => !open && setEditingQuest(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Edit Quest Details</AlertDialogTitle>
+              <AlertDialogDescription>
+                Add or modify the details for your quest. Use bullet points for sub-tasks (e.g., "* Task 1").
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <div className="grid gap-2">
+              <Label htmlFor="quest-details">Details</Label>
+              <Textarea
+                id="quest-details"
+                value={questDetails}
+                onChange={(e) => setQuestDetails(e.target.value)}
+                placeholder="* Buy milk&#10;* Walk the dog"
+                rows={5}
+              />
+            </div>
+            <AlertDialogFooter>
+              <AlertDialogCancel onClick={() => setEditingQuest(null)}>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleUpdateQuestDetails}>Save</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
