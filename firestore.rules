@@ -1,168 +1,169 @@
 /**
- * @file Overview
- * This ruleset enforces a strict user-ownership model, ensuring that users can only access their own data.
- * All data is nested under /users/{userId}, creating a clear separation of user data.
- * Key Security Decisions:
- *  - Users can only create, read, update, and delete their own user document.
- *  - All subcollections under a user are also strictly controlled by ownership.
- *  - Listing of users is disallowed to prevent unauthorized data discovery.
+ * @file Firebase Security Rules for Driftly Application
  *
- *  Firestore Data Structure:
- *  - /users/{userId}
- *  - /users/{userId}/quests/{questId}
- *  - /users/{userId}/alerts/{alertId}
- *  - /users/{userId}/achievements/{achievementId}
- *  - /users/{userId}/calendarEvents/{calendarEventId}
+ * @core_philosophy This ruleset enforces a strict user-ownership model. Each user has exclusive access to their profile and associated data (quests, alerts, achievements, calendar events, and rewards).
+ *
+ * @data_structure The database is structured hierarchically under `/users/{userId}`, ensuring clear ownership and access control.
+ *
+ * @key_security_decisions
+ *   - User listing is disallowed.
+ *   - All write operations are protected by authorization checks to prevent unauthorized data modification.
+ *   - Data consistency between the path and document's internal fields is enforced.
+ *
+ * @denormalization_for_authorization The `userId` is denormalized into subcollection documents (quests, alerts, achievements, calendarEvents, rewards) to allow for efficient authorization checks without additional reads.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to the user profile document. Only the authenticated user can read, update, or delete their own profile.  A user can create their own profile if it doesn't exist.
+     * @description Secure user profiles. Only the authenticated user can read or write their own profile.
      * @path /users/{userId}
-     * @allow (create) - If the user ID in the path matches the authenticated user's ID.
-     * @allow (get, update, delete) - If the user ID in the path matches the authenticated user's ID.
-     * @deny (create) - If the user ID in the path does not match the authenticated user's ID.
-     * @deny (get, update, delete) - If the user ID in the path does not match the authenticated user's ID.
+     * @allow (create) User 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2' can create their profile if the user ID matches.
+     * @allow (get, update, delete) User 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2' can access their profile.
+     * @deny (create) User 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2' cannot create a profile with a mismatched ID.
+     * @deny (get, update, delete) User 'mismatchedUserId' cannot access user 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2's profile.
      * @principle Enforces document ownership for all operations.
      */
     match /users/{userId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
-
       function isExistingOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId && exists(/databases/$(database)/documents/users/$(userId));
+        return isOwner(userId) && resource != null;
       }
 
       allow get: if isOwner(userId);
-      allow list: if false; // Listing users is not permitted
+      allow list: if false;
 
-      // Allow the user to create their own user document.
-      allow create: if isOwner(userId);
-
-      // Only the owner can update or delete their profile, and only if the document exists.
-      allow update: if isExistingOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to quests for a specific user.  Only the authenticated user can create, read, update, or delete their own quests.
+     * @description Secure quests. Only the owner can read, create, update, or delete their own quests.
      * @path /users/{userId}/quests/{questId}
-     * @allow (create) - If the user ID in the path matches the authenticated user's ID.
-     * @allow (get, list, update, delete) - If the user ID in the path matches the authenticated user's ID.
-     * @deny (create) - If the user ID in the path does not match the authenticated user's ID.
-     * @deny (get, list, update, delete) - If the user ID in the path does not match the authenticated user's ID.
+     * @allow (create) User 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2' can create a quest.
+     * @allow (get, list, update, delete) User 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2' can access their own quests.
+     * @deny (create) User 'mismatchedUserId' cannot create a quest for user 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2'.
+     * @deny (get, list, update, delete) User 'mismatchedUserId' cannot access quests for user 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2'.
      * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/quests/{questId} {
-       function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
-
       function isExistingOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId && exists(/databases/$(database)/documents/users/$(userId)/quests/$(questId));
+        return isOwner(userId) && resource != null;
       }
 
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to alerts for a specific user.  Only the authenticated user can create, read, update, or delete their own alerts.
+     * @description Secure alerts. Only the owner can read, create, update, or delete their own alerts.
      * @path /users/{userId}/alerts/{alertId}
-     * @allow (create) - If the user ID in the path matches the authenticated user's ID.
-     * @allow (get, list, update, delete) - If the user ID in the path matches the authenticated user's ID.
-     * @deny (create) - If the user ID in the path does not match the authenticated user's ID.
-     * @deny (get, list, update, delete) - If the user ID in the path does not match the authenticated user's ID.
+     * @allow (create) User 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2' can create an alert.
+     * @allow (get, list, update, delete) User 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2' can access their own alerts.
+     * @deny (create) User 'mismatchedUserId' cannot create an alert for user 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2'.
+     * @deny (get, list, update, delete) User 'mismatchedUserId' cannot access alerts for user 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2'.
      * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/alerts/{alertId} {
-       function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
-
       function isExistingOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId && exists(/databases/$(database)/documents/users/$(userId)/alerts/$(alertId));
+        return isOwner(userId) && resource != null;
       }
 
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to achievements for a specific user.  Only the authenticated user can read their own achievements.  Achievements are typically created by the system, not directly by the user.
+     * @description Secure achievements. Only the owner can read, create, update, or delete their own achievements.
      * @path /users/{userId}/achievements/{achievementId}
-     * @allow (get, list) - If the user ID in the path matches the authenticated user's ID.
-     * @deny (create, update, delete) - No one can create, update, or delete achievements through the client.
-     * @principle Enforces document ownership for read operations and prevents client-side writes.
+     * @allow (create) User 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2' can create an achievement.
+     * @allow (get, list, update, delete) User 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2' can access their own achievements.
+     * @deny (create) User 'mismatchedUserId' cannot create an achievement for user 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2'.
+     * @deny (get, list, update, delete) User 'mismatchedUserId' cannot access achievements for user 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2'.
+     * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/achievements/{achievementId} {
-       function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
-
       function isExistingOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId && exists(/databases/$(database)/documents/users/$(userId)/achievements/$(achievementId));
+        return isOwner(userId) && resource != null;
       }
 
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to calendar events for a specific user.  Only the authenticated user can create, read, update, or delete their own calendar events.
+     * @description Secure calendar events. Only the owner can read, create, update, or delete their own calendar events.
      * @path /users/{userId}/calendarEvents/{calendarEventId}
-     * @allow (create) - If the user ID in the path matches the authenticated user's ID.
-     * @allow (get, list, update, delete) - If the user ID in the path matches the authenticated user's ID.
-     * @deny (create) - If the user ID in the path does not match the authenticated user's ID.
-     * @deny (get, list, update, delete) - If the user ID in the path does not match the authenticated user's ID.
+     * @allow (create) User 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2' can create a calendar event.
+     * @allow (get, list, update, delete) User 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2' can access their own calendar events.
+     * @deny (create) User 'mismatchedUserId' cannot create a calendar event for user 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2'.
+     * @deny (get, list, update, delete) User 'mismatchedUserId' cannot access calendar events for user 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2'.
      * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/calendarEvents/{calendarEventId} {
-       function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
-
       function isExistingOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId && exists(/databases/$(database)/documents/users/$(userId)/calendarEvents/$(calendarEventId));
+        return isOwner(userId) && resource != null;
       }
 
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Secure rewards. Only the owner can read, create, update, or delete their own rewards.
+     * @path /users/{userId}/rewards/{rewardId}
+     * @allow (create) User 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2' can create a reward.
+     * @allow (get, list, update, delete) User 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2' can access their own rewards.
+     * @deny (create) User 'mismatchedUserId' cannot create a reward for user 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2'.
+     * @deny (get, list, update, delete) User 'mismatchedUserId' cannot access rewards for user 'zuOdVIUxSYhF3GymaSlfVE7ggvZ2'.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId}/rewards/{rewardId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
     }
   }
 }
