@@ -258,5 +258,3 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
     </motion.div>
   );
 }
-
-    
