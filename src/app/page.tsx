@@ -15,7 +15,6 @@ import {
   updateDocumentNonBlocking,
 } from '@/firebase/non-blocking-updates';
 
-import { allAchievements } from '@/lib/data';
 import type { Quest, PlayerStats, Alert, QuestType, QuestCategory } from '@/lib/types';
 import Header from '@/components/driftly/Header';
 import QuestCalendar from '@/components/driftly/QuestCalendar';
@@ -79,6 +78,7 @@ function AIPlanner() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [editingQuest, setEditingQuest] = useState<Quest | null>(null);
   const [questDetails, setQuestDetails] = useState('');
+  const [optimisticQuests, setOptimisticQuests] = useState<Quest[]>([]);
 
 
   const handleUpdateQuestDetails = () => {
@@ -142,6 +142,7 @@ function AIPlanner() {
     if (!user || !questsCollectionRef) return;
     
     let newQuest: Omit<Quest, 'id'>;
+    const optimisticId = `optimistic-${Date.now()}`;
 
     if (aiResult) {
       const questDetails = `* ${aiResult.subtasks.join('\n* ')}`;
@@ -174,7 +175,14 @@ function AIPlanner() {
       }
     }
 
-    addDocumentNonBlocking(questsCollectionRef, newQuest);
+    const optimisticQuest = { ...newQuest, id: optimisticId, completed: true }; // Mark as 'completed' to disable it
+    setOptimisticQuests(prev => [...prev, optimisticQuest]);
+
+    addDocumentNonBlocking(questsCollectionRef, newQuest).then(docRef => {
+      // Once the quest is created, we can remove the optimistic one
+      // The real quest will appear via the useCollection listener
+      setOptimisticQuests(prev => prev.filter(q => q.id !== optimisticId));
+    });
   };
   
   const handleDateSelect = (date: Date) => {
@@ -198,7 +206,7 @@ function AIPlanner() {
 
   const isLoading = isPlayerStatsLoading || isAllQuestsLoading || isShoppingQuestsLoading || isAlertsLoading;
 
-  if (isLoading || !playerStats || !allQuests) {
+  if (isLoading || !playerStats) {
      return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 p-4 text-white">
         <Sparkles className="h-16 w-16 animate-spin text-purple-400" />
@@ -207,7 +215,8 @@ function AIPlanner() {
     );
   }
 
-  const otherQuests = allQuests.filter(q => q.type !== 'shopping');
+  const combinedQuests = [...(allQuests || []), ...optimisticQuests];
+  const otherQuests = combinedQuests.filter(q => q.type !== 'shopping');
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 p-4 font-body">
