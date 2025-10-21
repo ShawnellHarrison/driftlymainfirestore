@@ -83,4 +83,16 @@ export interface Quest {
   progressNotes?: string;
 }
 
+export interface Reward {
+  id: string;
+  userId: string;
+  name: string;
+  type: 'Coffee' | 'Snack' | 'Activity' | 'Shopping' | 'Other';
+  location?: string;
+  cost?: number;
+  unlocked: boolean;
+  claimed: boolean;
+  unlockCondition?: 'dailyGoal' | 'streakMilestone' | 'questCompletion';
+}
+
     

@@ -218,6 +218,24 @@
         "events",
         "hasDeadline"
       ]
+    },
+    "Reward": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Reward",
+      "description": "Represents a user-defined reward or 'treat'.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["Coffee", "Snack", "Activity", "Shopping", "Other"] },
+        "location": { "type": "string" },
+        "cost": { "type": "number" },
+        "unlocked": { "type": "boolean" },
+        "claimed": { "type": "boolean" },
+        "unlockCondition": { "type": "string", "enum": ["dailyGoal", "streakMilestone", "questCompletion"] }
+      },
+      "required": ["id", "userId", "name", "type", "unlocked", "claimed"]
     }
   },
   "auth": {
@@ -256,6 +274,12 @@
         "$ref": "#/entities/CalendarEvent"
       },
       "description": "Stores calendar events for a specific user. Includes denormalized 'userId' for authorization independence."
+    },
+    "/users/{userId}/rewards/{rewardId}": {
+      "schema": {
+        "$ref": "#/entities/Reward"
+      },
+      "description": "Stores user-defined rewards. Path-based ownership ensures only the authenticated user can access their own rewards."
     }
   }
 }

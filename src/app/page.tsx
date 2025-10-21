@@ -15,7 +15,7 @@ import {
   updateDocumentNonBlocking,
 } from '@/firebase/non-blocking-updates';
 
-import type { Quest, PlayerStats, Alert, QuestType, QuestCategory } from '@/lib/types';
+import type { Quest, PlayerStats, Alert, QuestType, QuestCategory, Reward } from '@/lib/types';
 import Header from '@/components/driftly/Header';
 import QuestCalendar from '@/components/driftly/QuestCalendar';
 import AiInput from '@/components/driftly/AiInput';
@@ -39,6 +39,7 @@ import {
 import { GenerateNewQuestOutput } from '@/ai/flows/generate-new-quest';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import TreatsDrawer from '@/components/driftly/TreatsDrawer';
 
 
 function AIPlanner() {
@@ -69,6 +70,9 @@ function AIPlanner() {
   const alertsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'alerts') : null, [firestore, user]);
   const { data: alerts, isLoading: isAlertsLoading } = useCollection<Alert>(alertsCollectionRef);
 
+  const rewardsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'rewards') : null, [firestore, user]);
+  const { data: rewards, isLoading: isRewardsLoading } = useCollection<Reward>(rewardsCollectionRef);
+
   const { data: allQuests, isLoading: isAllQuestsLoading } = useCollection<Quest>(allQuestsQuery);
   const { data: shoppingQuests, isLoading: isShoppingQuestsLoading } = useCollection<Quest>(shoppingQuestsQuery);
   
@@ -79,6 +83,7 @@ function AIPlanner() {
   const [editingQuest, setEditingQuest] = useState<Quest | null>(null);
   const [questDetails, setQuestDetails] = useState('');
   const [optimisticQuests, setOptimisticQuests] = useState<Quest[]>([]);
+  const [showTreatsDrawer, setShowTreatsDrawer] = useState(false);
 
 
   const handleUpdateQuestDetails = () => {
@@ -204,7 +209,7 @@ function AIPlanner() {
     setShowDeleteConfirm(false);
   };
 
-  const isLoading = isPlayerStatsLoading || isAllQuestsLoading || isShoppingQuestsLoading || isAlertsLoading;
+  const isLoading = isPlayerStatsLoading || isAllQuestsLoading || isShoppingQuestsLoading || isAlertsLoading || isRewardsLoading;
 
   if (isLoading || !playerStats) {
      return (
@@ -229,6 +234,7 @@ function AIPlanner() {
           showCalendar={showCalendar}
           onToggleCalendar={() => setShowCalendar(prev => !prev)}
           onDeleteAllQuests={() => setShowDeleteConfirm(true)}
+          onShowTreats={() => setShowTreatsDrawer(true)}
           selectedDate={selectedDate}
         />
         <ActiveMissions alerts={alerts || []} />
@@ -240,6 +246,13 @@ function AIPlanner() {
             onDateSelect={handleDateSelect}
           />
         )}
+        
+        <TreatsDrawer
+          isOpen={showTreatsDrawer}
+          onClose={() => setShowTreatsDrawer(false)}
+          rewards={rewards || []}
+          playerStats={playerStats}
+        />
 
         <AiInput onCreateQuest={handleCreateQuest} />
         
@@ -325,3 +338,5 @@ export default function AIPlannerPage() {
     </AuthGuard>
   )
 }
+
+    

@@ -1,5 +1,5 @@
 import type { PlayerStats } from '@/lib/types';
-import { CalendarDays, MoreVertical, Trash2, Zap } from 'lucide-react';
+import { CalendarDays, MoreVertical, Trash2, Zap, Gift } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import XpBar from './XpBar';
 import PlayerStatsGrid from './PlayerStats';
@@ -16,10 +16,11 @@ interface HeaderProps {
   showCalendar: boolean;
   onToggleCalendar: () => void;
   onDeleteAllQuests: () => void;
+  onShowTreats: () => void;
   selectedDate: Date;
 }
 
-export default function Header({ playerStats, showCalendar, onToggleCalendar, onDeleteAllQuests, selectedDate }: HeaderProps) {
+export default function Header({ playerStats, showCalendar, onToggleCalendar, onDeleteAllQuests, onShowTreats, selectedDate }: HeaderProps) {
   const dayName = format(selectedDate, 'EEEE');
   const formattedDate = format(selectedDate, 'MMMM d, yyyy');
 
@@ -41,6 +42,14 @@ export default function Header({ playerStats, showCalendar, onToggleCalendar, on
                 className="bg-white/20 backdrop-blur-sm h-9 w-9 rounded-xl hover:bg-white/30 transition"
               >
                 <CalendarDays className="w-5 h-5" />
+              </Button>
+              <Button 
+                size="icon"
+                variant="ghost"
+                onClick={onShowTreats}
+                className="bg-white/20 backdrop-blur-sm h-9 w-9 rounded-xl hover:bg-white/30 transition"
+              >
+                <Gift className="w-5 h-5" />
               </Button>
                <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -70,3 +79,5 @@ export default function Header({ playerStats, showCalendar, onToggleCalendar, on
     </header>
   );
 }
+
+    
