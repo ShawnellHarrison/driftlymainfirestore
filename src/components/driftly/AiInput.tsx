@@ -20,6 +20,7 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
   const [questIdea, setQuestIdea] = useState('');
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isProcessingSimple, setIsProcessingSimple] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -27,8 +28,8 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
 
   const handleSimpleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (questIdea.trim() && !isProcessing) {
-        setIsProcessing(true);
+    if (questIdea.trim() && !isProcessing && !isProcessingSimple) {
+        setIsProcessingSimple(true);
         const questText = questIdea.trim();
         
         try {
@@ -61,13 +62,13 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
                 description: 'Could not create quest.',
             });
         } finally {
-            setIsProcessing(false);
+            setIsProcessingSimple(false);
         }
     }
   };
 
   const handleAiSubmit = async () => {
-    if (questIdea.trim() && !isProcessing) {
+    if (questIdea.trim() && !isProcessing && !isProcessingSimple) {
       setIsProcessing(true);
       toast({
         title: 'Generating Quest...',
@@ -169,13 +170,13 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
               onBlur={() => setInputFocused(false)}
               value={questIdea}
               onChange={(e) => setQuestIdea(e.target.value)}
-              disabled={isProcessing}
+              disabled={isProcessing || isProcessingSimple}
             />
             <Button 
               type="button"
               size="icon"
               onClick={handleMicClick}
-              disabled={isProcessing}
+              disabled={isProcessing || isProcessingSimple}
               className={cn(
                 "text-white rounded-full w-8 h-8 transition shrink-0",
                 isRecording ? "bg-red-600 hover:bg-red-500 animate-pulse" : "bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500"
@@ -185,9 +186,9 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
             <Button 
               type="submit"
               size="icon"
-              disabled={isProcessing || !questIdea.trim()}
+              disabled={isProcessing || isProcessingSimple || !questIdea.trim()}
               className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-full w-8 h-8 hover:from-purple-500 hover:to-indigo-500 transition shrink-0">
-              {isProcessing && !isRecording ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+              {isProcessingSimple ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
             </Button>
           </div>
         </form>
@@ -197,7 +198,7 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
             onClick={handleAiSubmit}
             size="sm"
             className="w-full bg-gradient-to-r from-purple-600/80 to-indigo-600/80 text-white rounded-lg h-auto px-4 py-2 hover:from-purple-500 hover:to-indigo-500 transition shrink-0 border border-purple-500/50"
-            disabled={isProcessing || !questIdea.trim()}
+            disabled={isProcessing || isProcessingSimple || !questIdea.trim()}
             >
             {isProcessing ? (
               <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Generating...</>
