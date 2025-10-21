@@ -11,6 +11,8 @@ import { transcribeAudio } from '@/ai/flows/transcribe-audio';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import { format, parseISO } from 'date-fns';
+
 
 interface QuestItemProps {
   quest: Quest;
@@ -58,10 +60,19 @@ const DetailChip = ({ icon: Icon, text, color }: { icon: LucideIcon, text: strin
 const QuestSpecificDetails = ({ quest }: { quest: Quest }) => {
   const details = [];
 
+  if (quest.deadline) {
+    try {
+      const formattedDeadline = format(parseISO(quest.deadline), 'MMM d');
+      details.push(<DetailChip key="deadline-generic" icon={Calendar} text={formattedDeadline} />);
+    } catch (e) {
+      // If parsing fails, just show the raw string
+      details.push(<DetailChip key="deadline-generic" icon={Calendar} text={quest.deadline} />);
+    }
+  }
+
   switch (quest.category) {
     case 'work':
       if (quest.projectName) details.push(<DetailChip key="project" icon={Briefcase} text={quest.projectName} />);
-      if (quest.deadline) details.push(<DetailChip key="deadline" icon={Calendar} text={quest.deadline} />);
       if (quest.priority) details.push(<DetailChip key="priority" icon={Info} text={`${quest.priority} priority`} />);
       if (quest.estimatedTime) details.push(<DetailChip key="time" icon={Clock} text={quest.estimatedTime} />);
       break;
@@ -87,7 +98,7 @@ const QuestSpecificDetails = ({ quest }: { quest: Quest }) => {
       if (quest.goalType) details.push(<DetailChip key="goal" icon={Target} text={quest.goalType} />);
       break;
     default:
-      if (quest.category) details.push(<DetailChip key="category" icon={Tag} text={quest.category} />);
+      if (quest.category && quest.category !== 'other') details.push(<DetailChip key="category" icon={Tag} text={quest.category} />);
       break;
   }
 

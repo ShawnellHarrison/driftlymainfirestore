@@ -1,5 +1,5 @@
 import type { PlayerStats } from '@/lib/types';
-import { CalendarDays, MoreVertical, Trash2, Zap, Gift } from 'lucide-react';
+import { CalendarDays, MoreVertical, Trash2, Zap, Gift, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import XpBar from './XpBar';
 import PlayerStatsGrid from './PlayerStats';
@@ -9,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { format } from 'date-fns';
+import { format, isToday } from 'date-fns';
 
 interface HeaderProps {
   playerStats: PlayerStats;
@@ -18,11 +18,14 @@ interface HeaderProps {
   onDeleteAllQuests: () => void;
   onShowTreats: () => void;
   selectedDate: Date;
+  isDateFilterActive: boolean;
+  onClearDateFilter: () => void;
 }
 
-export default function Header({ playerStats, showCalendar, onToggleCalendar, onDeleteAllQuests, onShowTreats, selectedDate }: HeaderProps) {
+export default function Header({ playerStats, showCalendar, onToggleCalendar, onDeleteAllQuests, onShowTreats, selectedDate, isDateFilterActive, onClearDateFilter }: HeaderProps) {
   const dayName = format(selectedDate, 'EEEE');
   const formattedDate = format(selectedDate, 'MMMM d, yyyy');
+  const showClearButton = isDateFilterActive && !isToday(selectedDate);
 
   return (
     <header className="bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 p-6 text-white relative overflow-hidden font-headline">
@@ -70,7 +73,15 @@ export default function Header({ playerStats, showCalendar, onToggleCalendar, on
               </DropdownMenu>
             </div>
             <h1 className="text-2xl font-bold mb-1">{dayName}'s Quests</h1>
-            <p className="text-purple-200 text-sm font-body">{formattedDate}</p>
+            <div className="flex items-center gap-2">
+              <p className="text-purple-200 text-sm font-body">{formattedDate}</p>
+              {showClearButton && (
+                <Button onClick={onClearDateFilter} variant="ghost" size="sm" className="h-auto px-2 py-1 text-xs bg-white/20 hover:bg-white/30 text-white rounded-md">
+                  <X className="w-3 h-3 mr-1"/>
+                  Clear Filter
+                </Button>
+              )}
+            </div>
           </div>
         </div>
         <XpBar xp={playerStats.xp} xpToNext={playerStats.xpToNext} />
@@ -79,5 +90,3 @@ export default function Header({ playerStats, showCalendar, onToggleCalendar, on
     </header>
   );
 }
-
-    

@@ -14,6 +14,7 @@ import {
   deleteDocumentNonBlocking,
   updateDocumentNonBlocking,
 } from '@/firebase/non-blocking-updates';
+import { format, isSameDay } from 'date-fns';
 
 import type { Quest, PlayerStats, Alert, QuestType, QuestCategory, Reward } from '@/lib/types';
 import Header from '@/components/driftly/Header';
@@ -84,6 +85,7 @@ function AIPlanner() {
   const [questDetails, setQuestDetails] = useState('');
   const [optimisticQuests, setOptimisticQuests] = useState<Quest[]>([]);
   const [showTreatsDrawer, setShowTreatsDrawer] = useState(false);
+  const [isDateFilterActive, setIsDateFilterActive] = useState(false);
 
 
   const handleUpdateQuestDetails = () => {
@@ -148,6 +150,8 @@ function AIPlanner() {
     
     let newQuest: Omit<Quest, 'id'>;
     const optimisticId = `optimistic-${Date.now()}`;
+    const deadline = isDateFilterActive ? format(selectedDate, 'yyyy-MM-dd') : (aiResult?.deadline || undefined);
+
 
     if (aiResult) {
       const questDetails = `* ${aiResult.subtasks.join('\n* ')}`;
@@ -156,14 +160,14 @@ function AIPlanner() {
         type: typeOverride || 'daily',
         xpReward: aiResult.experiencePoints,
         description: questDetails,
-        deadline: aiResult.deadline,
+        deadline: deadline,
         completed: false,
         userId: user.uid,
         category: category || 'other',
       };
       toast({
         title: '✨ AI Quest Generated! ✨',
-        description: `"${aiResult.questName}" has been added.`,
+        description: `"${aiResult.questName}" has been added to ${format(selectedDate, 'MMMM d')}.`,
       });
     } else {
       newQuest = {
@@ -173,6 +177,7 @@ function AIPlanner() {
         description: audioDataUri ? 'Voice Quest' : 'Newly created quest',
         completed: false,
         userId: user.uid,
+        deadline: deadline,
         category: category || 'other',
       };
       if (audioDataUri) {
@@ -184,8 +189,6 @@ function AIPlanner() {
     setOptimisticQuests(prev => [...prev, optimisticQuest]);
 
     addDocumentNonBlocking(questsCollectionRef, newQuest).then(docRef => {
-      // Once the quest is created, we can remove the optimistic one
-      // The real quest will appear via the useCollection listener
       setOptimisticQuests(prev => prev.filter(q => q.id !== optimisticId));
     });
   };
@@ -193,7 +196,13 @@ function AIPlanner() {
   const handleDateSelect = (date: Date) => {
     setSelectedDate(date);
     setShowCalendar(false);
+    setIsDateFilterActive(true);
   };
+
+  const clearDateFilter = () => {
+    setSelectedDate(new Date());
+    setIsDateFilterActive(false);
+  }
 
   const handleDeleteAllQuests = async () => {
     if (!user || !firestore) return;
@@ -219,9 +228,18 @@ function AIPlanner() {
       </div>
     );
   }
-
+  
   const combinedQuests = [...(allQuests || []), ...optimisticQuests];
-  const otherQuests = combinedQuests.filter(q => q.type !== 'shopping');
+
+  const filteredByDateQuests = isDateFilterActive
+    ? combinedQuests.filter(q => q.deadline && isSameDay(new Date(q.deadline), selectedDate))
+    : combinedQuests;
+
+  const otherQuests = filteredByDateQuests.filter(q => q.type !== 'shopping');
+  const dateFilteredShoppingQuests = isDateFilterActive
+    ? shoppingQuests?.filter(q => q.deadline && isSameDay(new Date(q.deadline), selectedDate))
+    : shoppingQuests;
+
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 p-4 font-body">
@@ -236,6 +254,8 @@ function AIPlanner() {
           onDeleteAllQuests={() => setShowDeleteConfirm(true)}
           onShowTreats={() => setShowTreatsDrawer(true)}
           selectedDate={selectedDate}
+          isDateFilterActive={isDateFilterActive}
+          onClearDateFilter={clearDateFilter}
         />
         <ActiveMissions alerts={alerts || []} />
         
@@ -272,7 +292,7 @@ function AIPlanner() {
         <div className="px-4 pb-4">
           <QuestList 
             title="Shopping Quest"
-            quests={shoppingQuests || []}
+            quests={dateFilteredShoppingQuests || []}
             icon="shopping"
             onCompleteTask={handleCompleteTask}
             onEditDetails={handleOpenEditDialog}
