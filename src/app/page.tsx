@@ -18,7 +18,6 @@ import {
 import { allAchievements, initialAlerts } from '@/lib/data';
 import type { Quest, PlayerStats, Alert, QuestType, QuestCategory } from '@/lib/types';
 import Header from '@/components/driftly/Header';
-import AchievementsBar from '@/components/driftly/AchievementsBar';
 import QuestCalendar from '@/components/driftly/QuestCalendar';
 import AiInput from '@/components/driftly/AiInput';
 import AiSuggestion from '@/components/driftly/AiSuggestion';
@@ -218,38 +217,6 @@ function AIPlanner() {
   }
 
   const otherQuests = allQuests.filter(q => q.type !== 'shopping');
-  const completedQuestsCount = allQuests.filter(q => q.completed).length;
-
-  const dynamicAchievements = allAchievements.map(ach => {
-    let unlocked = false;
-    switch (ach.id) {
-        case '1': // First Quest
-            unlocked = completedQuestsCount > 0;
-            break;
-        case '2': // 3 Day Streak
-            unlocked = playerStats.streak >= 3;
-            break;
-        case '3': // Level 5
-            unlocked = playerStats.level >= 5;
-            break;
-        case '4': // Daily Goal Smasher
-            unlocked = playerStats.todayPoints > (playerStats.dailyGoal * 1.5);
-            break;
-        case '5': // AI Collaborator
-            unlocked = allQuests.some(q => q.description?.startsWith('* ')); // A proxy for AI generation
-            break;
-        case '6': // Quest Master
-            unlocked = completedQuestsCount >= 25;
-            break;
-        // '7' is more complex, can be added later
-        default:
-            unlocked = false;
-    }
-    return { ...ach, unlocked };
-  });
-
-  const recentAchievements = dynamicAchievements.filter(a => a.unlocked).slice(0, 3);
-
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 p-4 font-body">
@@ -266,8 +233,6 @@ function AIPlanner() {
         />
         <ActiveMissions alerts={alerts || []} />
         
-        <AchievementsBar achievements={recentAchievements} />
-
         {showCalendar && (
           <QuestCalendar 
             onClose={() => setShowCalendar(false)}

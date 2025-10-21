@@ -84,7 +84,7 @@ function AchievementsPage() {
         case '6': // Quest Master
             unlocked = completedQuestsCount >= 25;
             break;
-        case '7': // Week Planner - simplified check
+        case '7': // Week Planner
             unlocked = allQuests.length >= 7;
             break;
         default:
