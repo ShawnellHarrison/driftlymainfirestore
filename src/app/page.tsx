@@ -151,7 +151,7 @@ function AIPlanner() {
     let newQuest: Omit<Quest, 'id'>;
     const optimisticId = `optimistic-${Date.now()}`;
     const deadline = isDateFilterActive ? format(selectedDate, 'yyyy-MM-dd') : (aiResult?.deadline ? format(parseISO(aiResult.deadline), 'yyyy-MM-dd') : undefined);
-    const finalCategory = category || 'other';
+    const finalCategory = category || (aiResult ? undefined : 'other');
 
     if (aiResult) {
       const questDetails = `* ${aiResult.subtasks.join('\n* ')}`;
@@ -174,16 +174,16 @@ function AIPlanner() {
         title: questTitle,
         type: typeOverride || (audioDataUri ? 'voice' : 'note'),
         xpReward: typeOverride === 'shopping' ? 10 : 15,
-        description: audioDataUri ? undefined : undefined,
         completed: false,
         userId: user.uid,
         deadline: deadline,
         category: finalCategory,
         audioDataUri: audioDataUri,
+        ...(audioDataUri ? {} : { description: '' }),
       };
     }
 
-    const optimisticQuest = { ...newQuest, id: optimisticId, completed: true }; // Mark as 'completed' to disable it
+    const optimisticQuest = { ...newQuest, id: optimisticId, completed: true } as Quest;
     setOptimisticQuests(prev => [...prev, optimisticQuest]);
 
     addDocumentNonBlocking(questsCollectionRef, newQuest).then(docRef => {
