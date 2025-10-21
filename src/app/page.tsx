@@ -147,12 +147,13 @@ function AIPlanner() {
 
   const handleCreateQuest = (questTitle: string, audioDataUri?: string, aiResult?: GenerateNewQuestOutput, typeOverride?: QuestType, category?: QuestCategory) => {
     if (!user || !questsCollectionRef) return;
-    
-    let newQuest: Omit<Quest, 'id'>;
+  
     const optimisticId = `optimistic-${Date.now()}`;
     const deadline = isDateFilterActive ? format(selectedDate, 'yyyy-MM-dd') : (aiResult?.deadline ? format(parseISO(aiResult.deadline), 'yyyy-MM-dd') : undefined);
-    const finalCategory = category || (aiResult ? undefined : 'other');
-
+    const finalCategory = category || 'other';
+  
+    let newQuest: Omit<Quest, 'id'>;
+  
     if (aiResult) {
       const questDetails = `* ${aiResult.subtasks.join('\n* ')}`;
       newQuest = {
@@ -160,10 +161,10 @@ function AIPlanner() {
         type: typeOverride || 'daily',
         xpReward: aiResult.experiencePoints,
         description: questDetails,
-        deadline: deadline,
         completed: false,
         userId: user.uid,
         category: finalCategory,
+        ...(deadline && { deadline }),
       };
       toast({
         title: '✨ AI Quest Generated! ✨',
@@ -176,16 +177,15 @@ function AIPlanner() {
         xpReward: typeOverride === 'shopping' ? 10 : 15,
         completed: false,
         userId: user.uid,
-        deadline: deadline,
         category: finalCategory,
-        audioDataUri: audioDataUri,
-        ...(audioDataUri ? {} : { description: '' }),
+        ...(audioDataUri ? { audioDataUri } : { description: '' }),
+        ...(deadline && { deadline }),
       };
     }
-
-    const optimisticQuest = { ...newQuest, id: optimisticId, completed: true } as Quest;
+  
+    const optimisticQuest = { ...newQuest, id: optimisticId, completed: false } as Quest;
     setOptimisticQuests(prev => [...prev, optimisticQuest]);
-
+  
     addDocumentNonBlocking(questsCollectionRef, newQuest).then(docRef => {
       setOptimisticQuests(prev => prev.filter(q => q.id !== optimisticId));
     });
@@ -356,3 +356,5 @@ export default function AIPlannerPage() {
     </AuthGuard>
   )
 }
+
+    
