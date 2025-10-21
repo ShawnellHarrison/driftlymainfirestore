@@ -14,7 +14,7 @@ import {
   deleteDocumentNonBlocking,
   updateDocumentNonBlocking,
 } from '@/firebase/non-blocking-updates';
-import { format, isSameDay } from 'date-fns';
+import { format, isSameDay, parseISO } from 'date-fns';
 
 import type { Quest, PlayerStats, Alert, QuestType, QuestCategory, Reward } from '@/lib/types';
 import Header from '@/components/driftly/Header';
@@ -150,8 +150,8 @@ function AIPlanner() {
     
     let newQuest: Omit<Quest, 'id'>;
     const optimisticId = `optimistic-${Date.now()}`;
-    const deadline = isDateFilterActive ? format(selectedDate, 'yyyy-MM-dd') : (aiResult?.deadline || undefined);
-
+    const deadline = isDateFilterActive ? format(selectedDate, 'yyyy-MM-dd') : (aiResult?.deadline ? format(parseISO(aiResult.deadline), 'yyyy-MM-dd') : undefined);
+    const finalCategory = category || 'other';
 
     if (aiResult) {
       const questDetails = `* ${aiResult.subtasks.join('\n* ')}`;
@@ -163,26 +163,24 @@ function AIPlanner() {
         deadline: deadline,
         completed: false,
         userId: user.uid,
-        category: category || 'other',
+        category: finalCategory,
       };
       toast({
         title: '✨ AI Quest Generated! ✨',
-        description: `"${aiResult.questName}" has been added to ${format(selectedDate, 'MMMM d')}.`,
+        description: `"${aiResult.questName}" has been added to ${isDateFilterActive ? format(selectedDate, 'MMMM d') : 'your quests'}.`,
       });
     } else {
       newQuest = {
         title: questTitle,
         type: typeOverride || (audioDataUri ? 'voice' : 'note'),
         xpReward: typeOverride === 'shopping' ? 10 : 15,
-        description: audioDataUri ? 'Voice Quest' : 'Newly created quest',
+        description: audioDataUri ? undefined : undefined,
         completed: false,
         userId: user.uid,
         deadline: deadline,
-        category: category || 'other',
+        category: finalCategory,
+        audioDataUri: audioDataUri,
       };
-      if (audioDataUri) {
-        newQuest.audioDataUri = audioDataUri;
-      }
     }
 
     const optimisticQuest = { ...newQuest, id: optimisticId, completed: true }; // Mark as 'completed' to disable it
