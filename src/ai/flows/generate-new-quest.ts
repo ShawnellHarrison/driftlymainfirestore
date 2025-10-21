@@ -24,7 +24,7 @@ const GenerateNewQuestOutputSchema = z.object({
   subtasks: z.array(z.string()).describe('A list of subtasks to complete the quest.'),
   deadline: z.string().describe('The deadline for the quest.'),
   difficulty: z.enum(['easy', 'medium', 'hard']).describe('The difficulty level of the quest.'),
-  experiencePoints: z.number().describe('The number of experience points the quest is worth.'),
+  experiencePoints: z.number().describe('The number of experience points the quest is worth, based on its complexity and number of subtasks.'),
 });
 export type GenerateNewQuestOutput = z.infer<typeof GenerateNewQuestOutputSchema>;
 
@@ -36,9 +36,14 @@ const prompt = ai.definePrompt({
   name: 'generateNewQuestPrompt',
   input: {schema: GenerateNewQuestInputSchema},
   output: {schema: GenerateNewQuestOutputSchema},
-  prompt: `You are a quest generator that helps users create new quests.
+  prompt: `You are a Quest Master in a gamified productivity app. Your role is to take a user's idea and turn it into a well-structured quest.
 
-  Based on the user's quest idea, you will generate a detailed quest with subtasks, a deadline, a difficulty level, and the number of experience points the quest is worth.
+  Based on the user's quest idea, you will:
+  1.  Create a clear and engaging quest name.
+  2.  Break the quest down into a list of actionable subtasks.
+  3.  Set a reasonable deadline.
+  4.  Assess the difficulty ('easy', 'medium', 'hard').
+  5.  **Assign experience points (XP) based on the quest's complexity. A simple, one-step quest might be 15-20 XP, while a complex, multi-day quest could be 75-100 XP.**
 
   Quest Idea: {{{questIdea}}}
 

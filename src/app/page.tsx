@@ -15,7 +15,7 @@ import {
   updateDocumentNonBlocking,
 } from '@/firebase/non-blocking-updates';
 
-import { allAchievements, initialAlerts } from '@/lib/data';
+import { allAchievements } from '@/lib/data';
 import type { Quest, PlayerStats, Alert, QuestType, QuestCategory } from '@/lib/types';
 import Header from '@/components/driftly/Header';
 import QuestCalendar from '@/components/driftly/QuestCalendar';
@@ -59,15 +59,6 @@ function AIPlanner() {
       todayPoints: 0,
       dailyGoal: 100,
     };
-
-    // Seed initial alerts for a new user
-    if (user) {
-        const userAlertsRef = collection(firestore, 'users', user.uid, 'alerts');
-        initialAlerts.forEach(alert => {
-            addDocumentNonBlocking(userAlertsRef, { ...alert, userId: user.uid });
-        });
-    }
-
     return initialStats;
   });
 
@@ -172,7 +163,7 @@ function AIPlanner() {
       newQuest = {
         title: questTitle,
         type: typeOverride || (audioDataUri ? 'voice' : 'note'),
-        xpReward: typeOverride === 'shopping' ? 10 : 25,
+        xpReward: typeOverride === 'shopping' ? 10 : 15,
         description: audioDataUri ? 'Voice Quest' : 'Newly created quest',
         completed: false,
         userId: user.uid,
