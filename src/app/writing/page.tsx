@@ -75,16 +75,16 @@ function WritingPage() {
 
   const handleCreateNew = async (category: WritingCategory, title: string, content = '', audioDataUri?: string) => {
     if (!user || !writingsCollectionRef || !questsCollectionRef) return;
-    
+  
     const newWriting: Omit<Writing, 'id'> = {
       userId: user.uid,
       title,
       content,
       category,
-      audioDataUri,
       createdAt: new Date().toISOString(),
+      ...(audioDataUri && { audioDataUri }),
     };
-
+  
     const docRef = await addDocumentNonBlocking(writingsCollectionRef, newWriting);
     if (docRef) {
       setSelectedWritingId(docRef.id);
