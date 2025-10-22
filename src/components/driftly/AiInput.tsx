@@ -85,7 +85,7 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
             description: `Do you want to add "${questText}" to your shopping list?`,
             action: (
               <Button size="sm" onClick={() => {
-                onCreateQuest(questText, { typeOverride: 'shopping', category: 'chore' });
+                onCreateQuest(questText, { typeOverride: 'shopping', category: 'personal' });
                 toast({ title: 'Added to Shopping List!' });
               }}>
                 Add to Shopping List
@@ -320,5 +320,3 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
     </div>
   );
 }
-
-    

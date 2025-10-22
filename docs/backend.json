@@ -72,7 +72,7 @@
         "completed": { "type": "boolean" },
         "audioDataUri": { "type": "string" },
         "imageUrl": { "type": "string" },
-        "category": { "type": "string", "enum": ["work", "chore", "social", "learning", "health", "personal", "other"] },
+        "category": { "type": "string", "enum": ["work", "writing", "social", "learning", "health", "personal", "other"] },
         "projectName": { "type": "string" },
         "priority": { "type": "string", "enum": ["low", "medium", "high"] },
         "estimatedTime": { "type": "string" },

@@ -17,7 +17,7 @@ const CategorizeQuestInputSchema = z.object({
 export type CategorizeQuestInput = z.infer<typeof CategorizeQuestInputSchema>;
 
 const CategorizeQuestOutputSchema = z.object({
-  category: z.enum(['work', 'chore', 'social', 'learning', 'health', 'personal', 'other']).describe('The category of the quest.'),
+  category: z.enum(['work', 'writing', 'social', 'learning', 'health', 'personal', 'other']).describe('The category of the quest.'),
 });
 export type CategorizeQuestOutput = z.infer<
   typeof CategorizeQuestOutputSchema
@@ -37,11 +37,11 @@ const prompt = ai.definePrompt({
 
 The available categories are:
 - work: Tasks related to a job or profession.
-- chore: Routine tasks, errands, or household duties. (e.g., groceries, cleaning)
+- writing: Tasks related to writing, such as a book, screenplay, or blog post.
 - social: Activities involving friends, family, or events.
 - learning: Acquiring a new skill or knowledge.
 - health: Related to physical or mental well-being, like exercise or appointments.
-- personal: Personal goals, hobbies, or self-care.
+- personal: Personal goals, hobbies, or routine tasks like errands.
 - other: Anything that doesn't fit into the other categories.
 
 Quest Title: {{{title}}}

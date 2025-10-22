@@ -37,7 +37,7 @@ export interface Achievement {
 }
 
 export type QuestType = 'daily' | 'shopping' | 'note' | 'voice';
-export type QuestCategory = 'work' | 'chore' | 'social' | 'learning' | 'health' | 'personal' | 'other';
+export type QuestCategory = 'work' | 'writing' | 'social' | 'learning' | 'health' | 'personal' | 'other';
 
 
 export interface Quest {
@@ -57,7 +57,7 @@ export interface Quest {
   priority?: 'low' | 'medium' | 'high';
   estimatedTime?: string;
   relatedContact?: string;
-  // Chore
+  // Chore / Personal
   location?: string;
   recurring?: 'daily' | 'weekly' | 'monthly';
   shoppingList?: string[];

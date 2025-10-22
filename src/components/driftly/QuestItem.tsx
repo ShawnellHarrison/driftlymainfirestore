@@ -2,7 +2,7 @@
 
 import {
   Calendar, MessageSquare, MoreHorizontal, Mic, ShoppingCart, type LucideIcon, CheckCircle,
-  Briefcase, Clock, User, MapPin, Repeat, Users, BookOpen, Target, Activity, Tag, Info, Hash, Play, Bot
+  Briefcase, Clock, User, MapPin, Repeat, Users, BookOpen, Target, Activity, Tag, Info, Hash, Play, Bot, PenSquare
 } from 'lucide-react';
 import type { Quest, QuestType } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -77,9 +77,10 @@ const QuestSpecificDetails = ({ quest }: { quest: Quest }) => {
       if (quest.priority) details.push(<DetailChip key="priority" icon={Info} text={`${quest.priority} priority`} />);
       if (quest.estimatedTime) details.push(<DetailChip key="time" icon={Clock} text={quest.estimatedTime} />);
       break;
-    case 'chore':
+    case 'personal':
       if (quest.location) details.push(<DetailChip key="location" icon={MapPin} text={quest.location} />);
       if (quest.recurring) details.push(<DetailChip key="recurring" icon={Repeat} text={quest.recurring} />);
+      if (quest.goalType) details.push(<DetailChip key="goal" icon={Target} text={quest.goalType} />);
       break;
     case 'social':
       if (quest.socialPlatform) details.push(<DetailChip key="platform" icon={Play} text={quest.socialPlatform} />);
@@ -97,9 +98,9 @@ const QuestSpecificDetails = ({ quest }: { quest: Quest }) => {
       if (quest.duration) details.push(<DetailChip key="duration" icon={Clock} text={quest.duration} />);
       if (quest.doctorName) details.push(<DetailChip key="doctor" icon={User} text={quest.doctorName} />);
       break;
-    case 'personal':
-      if (quest.goalType) details.push(<DetailChip key="goal" icon={Target} text={quest.goalType} />);
-      break;
+    case 'writing':
+        // No specific chips for writing, it's handled differently
+        break;
     default:
       if (quest.category && quest.category !== 'other') details.push(<DetailChip key="category" icon={Tag} text={quest.category} />);
       break;
@@ -259,8 +260,22 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
   const config = questTypeConfig[quest.type] || questTypeConfig.note;
   const isHealthQuest = quest.category === 'health';
   const isSocialPost = quest.category === 'social' && quest.socialPlatform;
-  const borderColor = isHealthQuest ? 'border-red-500' : (isSocialPost ? 'border-pink-500' : config.color);
-  const checkedColor = isHealthQuest ? 'checked:bg-red-600' : (isSocialPost ? 'checked:bg-pink-600' : config.checked);
+  const isWritingQuest = quest.category === 'writing';
+  
+  let borderColor = config.color;
+  let checkedColor = config.checked;
+
+  if (isHealthQuest) {
+    borderColor = 'border-red-500';
+    checkedColor = 'checked:bg-red-600';
+  } else if (isSocialPost) {
+    borderColor = 'border-pink-500';
+    checkedColor = 'checked:bg-pink-600';
+  } else if (isWritingQuest) {
+    borderColor = 'border-stone-500';
+    checkedColor = 'checked:bg-stone-600';
+  }
+
 
   return (
     <motion.div
@@ -272,7 +287,8 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
       className={cn(
         "bg-gradient-to-r from-gray-800 to-gray-900 border-2 border-gray-700 rounded-xl p-4 transition group", 
         quest.completed ? "opacity-50" : "cursor-pointer " + config.hover,
-        isSocialPost && "from-pink-900/20 to-orange-900/20"
+        isSocialPost && "from-pink-900/20 to-orange-900/20",
+        isWritingQuest && "from-stone-900/20 to-gray-900/20"
       )}>
       <div className="flex items-start gap-3">
         <input 
@@ -293,6 +309,7 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
             {quest.type === 'voice' && !quest.completed && <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full border border-green-500/30">Voice Quest</span>}
             {isHealthQuest && !quest.completed && <span className="text-xs bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full border border-red-500/30">Health</span>}
             {isSocialPost && !quest.completed && <span className="text-xs bg-pink-500/20 text-pink-400 px-2 py-0.5 rounded-full border border-pink-500/30">Social Post</span>}
+            {isWritingQuest && !quest.completed && <span className="text-xs bg-stone-500/20 text-stone-400 px-2 py-0.5 rounded-full border border-stone-500/30 flex items-center gap-1"><PenSquare className="w-3 h-3"/> Writing</span>}
           </div>
           {!quest.completed && <QuestSpecificDetails quest={quest} />}
         </div>
@@ -316,5 +333,3 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
     </motion.div>
   );
 }
-
-    
