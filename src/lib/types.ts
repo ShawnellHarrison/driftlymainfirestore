@@ -66,6 +66,10 @@ export interface Quest {
   eventDateTime?: string;
   peopleInvolved?: string[];
   rsvpStatus?: string;
+  socialPlatform?: 'TikTok' | 'Instagram' | 'Twitter' | 'YouTube' | 'Other';
+  socialPostType?: 'short-form video' | 'image post' | 'text post' | 'story';
+  script?: string;
+  hashtags?: string[];
   // Learning
   skill?: string;
   resourceName?: string;

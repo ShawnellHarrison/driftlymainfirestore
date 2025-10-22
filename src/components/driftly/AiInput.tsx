@@ -1,19 +1,27 @@
 'use client';
 import { useState, useRef, useEffect } from 'react';
-import { Sparkles, Plus, Mic, Wand2, Loader2, X, Image as ImageIcon } from 'lucide-react';
+import { Sparkles, Plus, Mic, Wand2, Loader2, X, Image as ImageIcon, Clapperboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { transcribeAudio } from '@/ai/flows/transcribe-audio';
 import { generateNewQuest, type GenerateNewQuestOutput } from '@/ai/flows/generate-new-quest';
+import { generateSocialPostQuest, type GenerateSocialPostQuestOutput } from '@/ai/flows/generate-social-post-quest';
 import { isFoodItem } from '@/ai/flows/is-food-item';
 import { categorizeQuest } from '@/ai/flows/categorize-quest';
 import { QuestCategory, QuestType } from '@/lib/types';
 import Image from 'next/image';
 
 interface AiInputProps {
-  onCreateQuest: (questIdea: string, options: { audioDataUri?: string; imageUrl?: string; aiResult?: GenerateNewQuestOutput; typeOverride?: QuestType; category?: QuestCategory; }) => void;
+  onCreateQuest: (questIdea: string, options: { 
+    audioDataUri?: string; 
+    imageUrl?: string; 
+    aiResult?: GenerateNewQuestOutput;
+    socialPostResult?: GenerateSocialPostQuestOutput;
+    typeOverride?: QuestType; 
+    category?: QuestCategory; 
+  }) => void;
 }
 
 const IMAGE_URL_REGEX = /\b(https?:\/\/\S+\.(?:png|jpe?g|gif|webp))\b/;
@@ -24,6 +32,7 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isProcessingSimple, setIsProcessingSimple] = useState(false);
+  const [isProcessingSocial, setIsProcessingSocial] = useState(false);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -65,7 +74,7 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
       return;
     }
 
-    if (!isProcessing && !isProcessingSimple) {
+    if (!isProcessing && !isProcessingSimple && !isProcessingSocial) {
       setIsProcessingSimple(true);
       
       try {
@@ -103,7 +112,7 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
   };
 
   const handleAiSubmit = async () => {
-    if (questIdea.trim() && !isProcessing && !isProcessingSimple) {
+    if (questIdea.trim() && !isProcessing && !isProcessingSimple && !isProcessingSocial) {
       setIsProcessing(true);
       toast({
         title: 'Generating Quest...',
@@ -123,6 +132,30 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
         });
       } finally {
         setIsProcessing(false);
+      }
+    }
+  };
+
+  const handleSocialPostSubmit = async () => {
+    if (questIdea.trim() && !isProcessing && !isProcessingSimple && !isProcessingSocial) {
+      setIsProcessingSocial(true);
+      toast({
+        title: 'Planning Social Post...',
+        description: 'The AI is drafting your content plan!',
+      });
+      try {
+        const result = await generateSocialPostQuest({ postIdea: questIdea });
+        onCreateQuest(questIdea.trim(), { socialPostResult: result, category: 'social' });
+        resetInput();
+      } catch (error) {
+        console.error('Social Post Generation Error:', error);
+        toast({
+          variant: 'destructive',
+          title: 'Generation Failed',
+          description: 'The AI failed to generate a social post. Please try again.',
+        });
+      } finally {
+        setIsProcessingSocial(false);
       }
     }
   };
@@ -208,13 +241,13 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
                 onBlur={() => setInputFocused(false)}
                 value={questIdea}
                 onChange={(e) => setQuestIdea(e.target.value)}
-                disabled={isProcessing || isProcessingSimple}
+                disabled={isProcessing || isProcessingSimple || isProcessingSocial}
               />
               <Button 
                 type="button"
                 size="icon"
                 onClick={handleMicClick}
-                disabled={isProcessing || isProcessingSimple}
+                disabled={isProcessing || isProcessingSimple || isProcessingSocial}
                 className={cn(
                   "text-white rounded-full w-8 h-8 transition shrink-0",
                   isRecording ? "bg-red-600 hover:bg-red-500 animate-pulse" : "bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500"
@@ -224,7 +257,7 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
               <Button 
                 type="submit"
                 size="icon"
-                disabled={isProcessingSimple || isProcessing || (!questIdea.trim() && !imageUrl)}
+                disabled={isProcessingSimple || isProcessing || isProcessingSocial || (!questIdea.trim() && !imageUrl)}
                 className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-full w-8 h-8 hover:from-purple-500 hover:to-indigo-500 transition shrink-0">
                 {isProcessingSimple ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
               </Button>
@@ -246,21 +279,38 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
         </div>
         
         {inputFocused && questIdea && (
-           <Button 
-            onClick={handleAiSubmit}
-            size="sm"
-            className="w-full bg-gradient-to-r from-purple-600/80 to-indigo-600/80 text-white rounded-lg h-auto px-4 py-2 hover:from-purple-500 hover:to-indigo-500 transition shrink-0 border border-purple-500/50"
-            disabled={isProcessing || isProcessingSimple || !questIdea.trim()}
-            >
-            {isProcessing ? (
-              <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Generating...</>
-            ) : (
-              <>
-                <Wand2 className="w-4 h-4 mr-2" />
-                Generate with AI
-              </>
-            )}
-          </Button>
+          <div className="grid grid-cols-2 gap-2">
+             <Button 
+              onClick={handleAiSubmit}
+              size="sm"
+              className="w-full bg-gradient-to-r from-purple-600/80 to-indigo-600/80 text-white rounded-lg h-auto px-4 py-2 hover:from-purple-500 hover:to-indigo-500 transition shrink-0 border border-purple-500/50"
+              disabled={isProcessing || isProcessingSimple || isProcessingSocial || !questIdea.trim()}
+              >
+              {isProcessing ? (
+                <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Generating...</>
+              ) : (
+                <>
+                  <Wand2 className="w-4 h-4 mr-2" />
+                  Generate with AI
+                </>
+              )}
+            </Button>
+             <Button 
+              onClick={handleSocialPostSubmit}
+              size="sm"
+              className="w-full bg-gradient-to-r from-pink-600/80 to-orange-600/80 text-white rounded-lg h-auto px-4 py-2 hover:from-pink-500 hover:to-orange-500 transition shrink-0 border border-pink-500/50"
+              disabled={isProcessing || isProcessingSimple || isProcessingSocial || !questIdea.trim()}
+              >
+              {isProcessingSocial ? (
+                <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Planning...</>
+              ) : (
+                <>
+                  <Clapperboard className="w-4 h-4 mr-2" />
+                  Social Post
+                </>
+              )}
+            </Button>
+          </div>
         )}
       </div>
       
@@ -270,3 +320,5 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
     </div>
   );
 }
+
+    

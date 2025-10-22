@@ -38,6 +38,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { GenerateNewQuestOutput } from '@/ai/flows/generate-new-quest';
+import { GenerateSocialPostQuestOutput } from '@/ai/flows/generate-social-post-quest';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import TreatsDrawer from '@/components/driftly/TreatsDrawer';
@@ -145,15 +146,45 @@ function AIPlanner() {
     }
   };
 
-  const handleCreateQuest = (questTitle: string, { audioDataUri, imageUrl, aiResult, typeOverride, category }: { audioDataUri?: string; imageUrl?: string; aiResult?: GenerateNewQuestOutput; typeOverride?: QuestType; category?: QuestCategory; }) => {
+  const handleCreateQuest = (
+    questTitle: string,
+    options: {
+      audioDataUri?: string;
+      imageUrl?: string;
+      aiResult?: GenerateNewQuestOutput;
+      socialPostResult?: GenerateSocialPostQuestOutput;
+      typeOverride?: QuestType;
+      category?: QuestCategory;
+    }
+  ) => {
     if (!user || !questsCollectionRef) return;
+  
+    const { audioDataUri, imageUrl, aiResult, socialPostResult, typeOverride, category } = options;
   
     const optimisticId = `optimistic-${Date.now()}`;
     const deadline = isDateFilterActive ? format(selectedDate, 'yyyy-MM-dd') : (aiResult?.deadline ? format(parseISO(aiResult.deadline), 'yyyy-MM-dd') : undefined);
-    
+  
     let newQuest: Omit<Quest, 'id'>;
   
-    if (aiResult) {
+    if (socialPostResult) {
+      newQuest = {
+        title: socialPostResult.title,
+        type: 'daily',
+        xpReward: 25, // Social posts are worth a bit more
+        completed: false,
+        userId: user.uid,
+        category: 'social',
+        script: socialPostResult.script,
+        hashtags: socialPostResult.hashtags,
+        socialPlatform: socialPostResult.socialPlatform,
+        socialPostType: socialPostResult.socialPostType,
+        ...(deadline && { deadline }),
+      };
+      toast({
+        title: '📱 Social Post Planned! 📱',
+        description: `"${socialPostResult.title}" is ready for creation.`,
+      });
+    } else if (aiResult) {
       const questDetails = `* ${aiResult.subtasks.join('\n* ')}`;
       newQuest = {
         title: aiResult.questName,
@@ -358,3 +389,5 @@ export default function AIPlannerPage() {
     </AuthGuard>
   )
 }
+
+    

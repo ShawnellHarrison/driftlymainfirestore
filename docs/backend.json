@@ -96,7 +96,11 @@
         "metrics": { "type": "string" },
         "goalType": { "type": "string" },
         "resourcesRequired": { "type": "string" },
-        "progressNotes": { "type": "string" }
+        "progressNotes": { "type": "string" },
+        "socialPlatform": { "type": "string", "enum": ["TikTok", "Instagram", "Twitter", "YouTube", "Other"] },
+        "socialPostType": { "type": "string", "enum": ["short-form video", "image post", "text post", "story"] },
+        "script": { "type": "string" },
+        "hashtags": { "type": "array", "items": { "type": "string" } }
       },
       "required": ["id", "userId", "title", "type", "xpReward", "completed"]
     },
@@ -284,3 +288,5 @@
     }
   }
 }
+
+    
