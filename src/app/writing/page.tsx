@@ -75,7 +75,7 @@ function WritingPage() {
 
   const handleCreateNew = async (category: WritingCategory, title: string, content = '', audioDataUri?: string) => {
     if (!user || !writingsCollectionRef || !questsCollectionRef) return;
-  
+
     const newWriting: Omit<Writing, 'id'> = {
       userId: user.uid,
       title,
@@ -84,21 +84,22 @@ function WritingPage() {
       createdAt: new Date().toISOString(),
       ...(audioDataUri && { audioDataUri }),
     };
-  
+
     const docRef = await addDocumentNonBlocking(writingsCollectionRef, newWriting);
-    if (docRef) {
-      setSelectedWritingId(docRef.id);
-      
-      const newQuest: Omit<Quest, 'id'> = {
-        userId: user.uid,
-        title: `Continue: ${title}`,
-        type: 'daily',
-        xpReward: 20,
-        completed: false,
-        category: 'writing',
-        writingId: docRef.id,
-      };
-      addDocumentNonBlocking(questsCollectionRef, newQuest);
+
+    if (docRef && docRef.id) {
+        setSelectedWritingId(docRef.id);
+        
+        const newQuest: Omit<Quest, 'id'> = {
+          userId: user.uid,
+          title: `Continue: ${title}`,
+          type: 'daily',
+          xpReward: 20,
+          completed: false,
+          category: 'writing',
+          writingId: docRef.id,
+        };
+        addDocumentNonBlocking(questsCollectionRef, newQuest);
     }
     
     toast({ title: `${category} created!`, description: `"${title}" has been added.`});
@@ -316,3 +317,5 @@ export default function Writing() {
         </AuthGuard>
     )
 }
+
+    
