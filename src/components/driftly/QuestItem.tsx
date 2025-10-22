@@ -199,15 +199,15 @@ const ActionButtons = ({ quest, onEditDetails }: { quest: Quest; onEditDetails: 
   }
 };
 
-const QuestDescription = ({ description, imageDataUri }: { description?: string, imageDataUri?: string }) => {
-  const hasContent = description || imageDataUri;
+const QuestDescription = ({ description, imageUrl }: { description?: string, imageUrl?: string }) => {
+  const hasContent = description || imageUrl;
   if (!hasContent) return null;
 
   return (
     <div className="mt-2 space-y-2">
-      {imageDataUri && (
+      {imageUrl && (
         <div className="relative w-full aspect-video rounded-md overflow-hidden">
-          <Image src={imageDataUri} alt="Quest image" layout="fill" objectFit="cover" />
+          <Image src={imageUrl} alt="Quest image" layout="fill" objectFit="cover" unoptimized/>
         </div>
       )}
       {description && (
@@ -272,7 +272,7 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
       </div>
       
       <div className="pl-8">
-        <QuestDescription description={quest.description} imageDataUri={quest.imageDataUri} />
+        <QuestDescription description={quest.description} imageUrl={quest.imageUrl} />
       </div>
 
       {!quest.completed && (

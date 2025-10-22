@@ -145,7 +145,7 @@ function AIPlanner() {
     }
   };
 
-  const handleCreateQuest = (questTitle: string, { audioDataUri, imageDataUri, aiResult, typeOverride, category }: { audioDataUri?: string; imageDataUri?: string; aiResult?: GenerateNewQuestOutput; typeOverride?: QuestType; category?: QuestCategory; }) => {
+  const handleCreateQuest = (questTitle: string, { audioDataUri, imageUrl, aiResult, typeOverride, category }: { audioDataUri?: string; imageUrl?: string; aiResult?: GenerateNewQuestOutput; typeOverride?: QuestType; category?: QuestCategory; }) => {
     if (!user || !questsCollectionRef) return;
   
     const optimisticId = `optimistic-${Date.now()}`;
@@ -164,6 +164,7 @@ function AIPlanner() {
         userId: user.uid,
         category: category || 'other',
         ...(deadline && { deadline }),
+        ...(imageUrl && { imageUrl }),
       };
       toast({
         title: '✨ AI Quest Generated! ✨',
@@ -178,7 +179,7 @@ function AIPlanner() {
         userId: user.uid,
         category: category || 'other',
         ...(audioDataUri && { audioDataUri }),
-        ...(imageDataUri && { imageDataUri }),
+        ...(imageUrl && { imageUrl }),
         ...(!audioDataUri && { description: '' }),
         ...(deadline && { deadline }),
       };

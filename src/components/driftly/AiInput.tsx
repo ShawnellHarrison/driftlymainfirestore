@@ -1,6 +1,6 @@
 'use client';
-import { useState, useRef, DragEvent } from 'react';
-import { Sparkles, Plus, Mic, Wand2, Loader2, Image as ImageIcon, X, UploadCloud } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { Sparkles, Plus, Mic, Wand2, Loader2, X, Image as ImageIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -13,8 +13,10 @@ import { QuestCategory, QuestType } from '@/lib/types';
 import Image from 'next/image';
 
 interface AiInputProps {
-  onCreateQuest: (questIdea: string, options: { audioDataUri?: string; imageDataUri?: string; aiResult?: GenerateNewQuestOutput; typeOverride?: QuestType; category?: QuestCategory; }) => void;
+  onCreateQuest: (questIdea: string, options: { audioDataUri?: string; imageUrl?: string; aiResult?: GenerateNewQuestOutput; typeOverride?: QuestType; category?: QuestCategory; }) => void;
 }
+
+const IMAGE_URL_REGEX = /\b(https?:\/\/\S+\.(?:png|jpe?g|gif|webp))\b/;
 
 export default function AiInput({ onCreateQuest }: AiInputProps) {
   const [inputFocused, setInputFocused] = useState(false);
@@ -22,26 +24,49 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isProcessingSimple, setIsProcessingSimple] = useState(false);
-  const [imageDataUri, setImageDataUri] = useState<string | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  
+  useEffect(() => {
+    const match = questIdea.match(IMAGE_URL_REGEX);
+    if (match) {
+      setImageUrl(match[0]);
+    } else if (imageUrl && !questIdea.includes(imageUrl)) {
+      // Clear image if URL is removed from input
+      setImageUrl(null);
+    }
+  }, [questIdea, imageUrl]);
 
   const resetInput = () => {
     setQuestIdea('');
-    setImageDataUri(null);
+    setImageUrl(null);
     inputRef.current?.blur();
   };
 
   const handleSimpleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (questIdea.trim() && !isProcessing && !isProcessingSimple) {
+    let questText = questIdea.trim();
+    if (!questText && !imageUrl) return;
+    
+    if (imageUrl) {
+      questText = questText.replace(imageUrl, '').trim();
+    }
+    
+    if (!questText) {
+      toast({
+        variant: 'destructive',
+        title: 'Quest title is required',
+        description: 'Please enter a title for your quest.',
+      });
+      return;
+    }
+
+    if (!isProcessing && !isProcessingSimple) {
       setIsProcessingSimple(true);
-      const questText = questIdea.trim();
       
       try {
         const foodCheck = await isFoodItem({ text: questText });
@@ -60,7 +85,7 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
           });
         } else {
           const { category } = await categorizeQuest({ title: questText });
-          onCreateQuest(questText, { imageDataUri: imageDataUri || undefined, category });
+          onCreateQuest(questText, { imageUrl: imageUrl || undefined, category });
         }
 
         resetInput();
@@ -87,7 +112,7 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
       try {
         const result = await generateNewQuest({ questIdea });
         const { category } = await categorizeQuest({ title: result.questName });
-        onCreateQuest(questIdea.trim(), { aiResult: result, category });
+        onCreateQuest(questIdea.trim(), { aiResult: result, category, imageUrl: imageUrl || undefined });
         resetInput();
       } catch (error) {
         console.error('AI Quest Generation Error:', error);
@@ -161,67 +186,23 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
     }
   };
 
-  const handleFileChange = (files: FileList | null) => {
-    if (files && files[0]) {
-      const file = files[0];
-      if (file.type.startsWith('image/')) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          setImageDataUri(e.target?.result as string);
-        };
-        reader.readAsDataURL(file);
-      } else {
-        toast({
-          variant: 'destructive',
-          title: 'Invalid File Type',
-          description: 'Please upload an image file.',
-        });
-      }
-    }
-  };
-
-  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(false);
-    handleFileChange(e.dataTransfer.files);
-  };
 
   return (
     <div className="p-4 bg-gray-800 border-b border-gray-700">
       <div className="space-y-3">
         <div
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
           className={cn(
             'flex flex-col items-center gap-3 bg-gray-900 rounded-2xl p-3 transition-all border',
-            inputFocused ? 'ring-2 ring-purple-500 border-purple-500' : 'border-gray-700',
-            isDragging && 'border-dashed border-purple-500 ring-2'
+            inputFocused ? 'ring-2 ring-purple-500 border-purple-500' : 'border-gray-700'
           )}
         >
-          {isDragging && (
-            <div className="absolute inset-0 bg-purple-900/50 flex flex-col items-center justify-center rounded-2xl z-10 pointer-events-none">
-                <UploadCloud className="w-8 h-8 text-purple-300" />
-                <p className="text-purple-300 font-semibold">Drop image to attach</p>
-            </div>
-          )}
           <form onSubmit={handleSimpleSubmit} className="w-full">
             <div className="flex items-center gap-3 w-full">
               <Sparkles className="w-5 h-5 text-purple-400" />
               <Input 
                 ref={inputRef}
                 type="text" 
-                placeholder="Create a new quest or ask AI..."
+                placeholder="Create a new quest or paste an image URL..."
                 className="flex-1 bg-transparent border-0 h-auto p-0 text-base ring-offset-0 focus-visible:ring-0 focus-visible:ring-offset-0 outline-none text-gray-200 placeholder-gray-500"
                 onFocus={() => setInputFocused(true)}
                 onBlur={() => setInputFocused(false)}
@@ -229,21 +210,6 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
                 onChange={(e) => setQuestIdea(e.target.value)}
                 disabled={isProcessing || isProcessingSimple}
               />
-              <input 
-                type="file" 
-                ref={fileInputRef} 
-                onChange={(e) => handleFileChange(e.target.files)}
-                className="hidden" 
-                accept="image/*"
-              />
-              <Button 
-                type="button"
-                size="icon"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isProcessing || isProcessingSimple}
-                className="text-white rounded-full w-8 h-8 transition shrink-0 bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-500 hover:to-gray-600">
-                <ImageIcon className="w-4 h-4" />
-              </Button>
               <Button 
                 type="button"
                 size="icon"
@@ -258,19 +224,19 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
               <Button 
                 type="submit"
                 size="icon"
-                disabled={isProcessingSimple || isProcessing || !questIdea.trim()}
+                disabled={isProcessingSimple || isProcessing || (!questIdea.trim() && !imageUrl)}
                 className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-full w-8 h-8 hover:from-purple-500 hover:to-indigo-500 transition shrink-0">
                 {isProcessingSimple ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
               </Button>
             </div>
           </form>
-          {imageDataUri && (
+          {imageUrl && (
             <div className="relative mt-2 w-full">
-                <Image src={imageDataUri} alt="Preview" width={400} height={200} className="rounded-lg object-cover w-full aspect-video" />
+                <Image src={imageUrl} alt="Preview" width={400} height={200} className="rounded-lg object-cover w-full aspect-video" unoptimized/>
                 <Button 
                     size="icon" 
                     variant="destructive"
-                    onClick={() => setImageDataUri(null)} 
+                    onClick={() => setQuestIdea(questIdea.replace(imageUrl, '').trim())} 
                     className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/50 hover:bg-red-500"
                 >
                     <X className="w-4 h-4" />

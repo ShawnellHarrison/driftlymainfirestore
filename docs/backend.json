@@ -71,7 +71,7 @@
         "deadline": { "type": "string", "format": "date-time" },
         "completed": { "type": "boolean" },
         "audioDataUri": { "type": "string" },
-        "imageDataUri": { "type": "string" },
+        "imageUrl": { "type": "string" },
         "category": { "type": "string", "enum": ["work", "chore", "social", "learning", "health", "personal", "other"] },
         "projectName": { "type": "string" },
         "priority": { "type": "string", "enum": ["low", "medium", "high"] },
