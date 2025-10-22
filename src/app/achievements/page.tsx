@@ -1,10 +1,10 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { allAchievements as staticAchievements } from '@/lib/data';
 import type { Achievement, PlayerStats, Quest } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Check, Sparkles, Trophy } from 'lucide-react';
-import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
 import AuthGuard from '@/components/auth/AuthGuard';
@@ -45,6 +45,7 @@ const AchievementItem = ({ achievement }: { achievement: Achievement }) => {
 function AchievementsPage() {
   const { user } = useUser();
   const firestore = useFirestore();
+  const router = useRouter();
 
   const userDocRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
   const { data: playerStats, isLoading: isPlayerStatsLoading } = useDoc<PlayerStats>(userDocRef);
@@ -100,10 +101,8 @@ function AchievementsPage() {
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 p-4 font-body">
       <div className="max-w-md mx-auto bg-gradient-to-b from-gray-900 to-gray-800 rounded-3xl shadow-2xl overflow-hidden border-2 border-purple-500/30">
         <header className="p-4 flex items-center gap-4 border-b border-gray-700 sticky top-0 bg-gray-900/80 backdrop-blur-sm z-10">
-          <Button asChild variant="ghost" size="icon" className="text-gray-300 hover:bg-gray-700">
-            <Link href="/">
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
+          <Button onClick={() => router.back()} variant="ghost" size="icon" className="text-gray-300 hover:bg-gray-700">
+            <ArrowLeft className="w-5 h-5" />
           </Button>
           <h1 className="text-xl font-bold text-white font-headline flex items-center gap-2">
             <Trophy className="w-6 h-6 text-yellow-400"/>
