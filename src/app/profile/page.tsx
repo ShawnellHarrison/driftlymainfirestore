@@ -22,6 +22,9 @@ function Profile() {
   const handleAnonymousSignIn = () => {
     if (auth) {
       signInAnonymously(auth)
+        .then(() => {
+          router.push('/');
+        })
         .catch((error) => {
           console.error("Anonymous sign-in error:", error);
         });
@@ -29,7 +32,7 @@ function Profile() {
   };
 
   const startCheckout = async () => {
-    if (!auth.currentUser) {
+    if (!auth?.currentUser) {
       console.error("User is not authenticated.");
       return;
     }
