@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   collection,
   doc,
@@ -87,6 +87,28 @@ function AIPlanner() {
   const [optimisticQuests, setOptimisticQuests] = useState<Quest[]>([]);
   const [showTreatsDrawer, setShowTreatsDrawer] = useState(false);
   const [isDateFilterActive, setIsDateFilterActive] = useState(false);
+
+  useEffect(() => {
+    if (optimisticQuests.length > 0 && allQuests) {
+      const newQuestIds = allQuests.map(q => q.id);
+      optimisticQuests.forEach(oq => {
+        // If an optimistic quest's corresponding real quest is now in `allQuests`,
+        // it means the write has completed AND the UI has updated.
+        // It's time to remove the optimistic one.
+        // This is a simplified check. A more robust way might match on title/creation time.
+        // For now, we assume any new quest could be the one.
+        // Let's refine this to check if a recently added quest from firestore exists.
+        const recentlyAdded = allQuests.find(q => 
+          !optimisticQuests.some(op => op.id === q.id) &&
+          (Date.now() - (q.deadline ? new Date(q.deadline).getTime() : Date.now())) < 5000
+        );
+
+        if (recentlyAdded) {
+          setOptimisticQuests(prev => prev.filter(optQuest => optQuest.id !== oq.id));
+        }
+      });
+    }
+  }, [allQuests, optimisticQuests]);
 
 
   const handleUpdateQuestDetails = () => {
@@ -219,9 +241,9 @@ function AIPlanner() {
     const optimisticQuest = { ...newQuest, id: optimisticId, completed: false } as Quest;
     setOptimisticQuests(prev => [...prev, optimisticQuest]);
   
-    addDocumentNonBlocking(questsCollectionRef, newQuest).then(docRef => {
-      setOptimisticQuests(prev => prev.filter(q => q.id !== optimisticId));
-    });
+    // We don't remove the optimistic quest immediately anymore.
+    // The useEffect hook will handle cleaning it up once the real data arrives.
+    addDocumentNonBlocking(questsCollectionRef, newQuest);
   };
   
   const handleDateSelect = (date: Date) => {
@@ -389,5 +411,3 @@ export default function AIPlannerPage() {
     </AuthGuard>
   )
 }
-
-    
