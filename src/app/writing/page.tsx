@@ -8,12 +8,13 @@ import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarMenu, 
 import AuthGuard from '@/components/auth/AuthGuard';
 import { type Writing, WritingCategory, type Quest } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Book, Clapperboard, Lightbulb, Plus, Trash2, Home, Sparkles as AppSparkles, Mic, Loader2, Wand2, PenSquare } from 'lucide-react';
+import { Book, Clapperboard, Lightbulb, Plus, Trash2, Home, Sparkles as AppSparkles, Mic, Loader2, Wand2, PenSquare, Share2 } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { transcribeAudio } from '@/ai/flows/transcribe-audio';
 import { categorizeWriting } from '@/ai/flows/categorize-writing';
 import { generateWritingContent } from '@/ai/flows/generate-writing-content';
+import { generateSocialPostQuest } from '@/ai/flows/generate-social-post-quest';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatDistanceToNow } from 'date-fns';
 import Link from 'next/link';
@@ -74,7 +75,7 @@ function WritingPage() {
     }
   }, [isLoading, writings, selectedWritingId, searchParams]);
 
-  const handleCreateNew = async (category: WritingCategory, title: string, content = '', audioDataUri?: string) => {
+  const handleCreateNew = async (category: WritingCategory, title: string, content = '') => {
     if (!user || !writingsCollectionRef || !questsCollectionRef) return;
   
     const newWriting: Omit<Writing, 'id'> = {
@@ -83,7 +84,6 @@ function WritingPage() {
       content,
       category,
       createdAt: new Date().toISOString(),
-      ...(audioDataUri && { audioDataUri }),
     };
   
     const docRef = await addDocumentNonBlocking(writingsCollectionRef, newWriting);
@@ -141,7 +141,21 @@ function WritingPage() {
             try {
               const { transcription } = await transcribeAudio({ audioDataUri: base64Audio });
               const { category } = await categorizeWriting({ content: transcription });
-              handleCreateNew(category, `Voice Note: ${new Date().toLocaleString()}`, transcription, base64Audio);
+              
+              const newWriting: Omit<Writing, 'id'> = {
+                userId: user!.uid,
+                title: `Voice Note: ${new Date().toLocaleString()}`,
+                content: transcription,
+                category,
+                createdAt: new Date().toISOString(),
+                audioDataUri: base64Audio,
+              };
+            
+              const docRef = await addDocumentNonBlocking(writingsCollectionRef!, newWriting);
+              if (docRef?.id) {
+                setSelectedWritingId(docRef.id);
+              }
+
             } catch (e) {
                 console.error(e);
               toast({ variant: 'destructive', title: 'Error', description: 'Could not process audio.' });
@@ -159,42 +173,35 @@ function WritingPage() {
   };
 
   const handleGenerateWithAi = async () => {
-    if (!selectedWriting) return;
-  
     const textarea = textareaRef.current;
-    let prompt = activeContent;
-    let selectionStart = -1;
-    let selectionEnd = -1;
-  
-    if (textarea) {
-      selectionStart = textarea.selectionStart;
-      selectionEnd = textarea.selectionEnd;
-  
-      if (selectionStart !== selectionEnd) {
-        prompt = textarea.value.substring(selectionStart, selectionEnd);
-      }
-    }
+    if (!selectedWriting || !textarea) return;
+
+    const selectionStart = textarea.selectionStart;
+    const selectionEnd = textarea.selectionEnd;
+    const isTextSelected = selectionStart !== selectionEnd;
+    
+    const prompt = isTextSelected 
+      ? textarea.value.substring(selectionStart, selectionEnd) 
+      : activeContent;
 
     if (!prompt.trim()) return;
-  
+
     setIsAiGenerating(true);
     toast({ title: 'AI is writing...', description: 'Please wait for the magic.' });
-  
+
     try {
       const result = await generateWritingContent({ prompt });
       
-      if (selectionStart !== -1 && selectionEnd !== -1 && selectionStart !== selectionEnd) {
-        // If there was a selection, replace it with the generated content
+      if (isTextSelected) {
         const newContent = 
-          activeContent.substring(0, selectionStart) + 
+          textarea.value.substring(0, selectionStart) + 
           result.generatedContent + 
-          activeContent.substring(selectionEnd);
+          textarea.value.substring(selectionEnd);
         setActiveContent(newContent);
       } else {
-        // Otherwise, append the content
         setActiveContent(prev => `${prev}\n\n${result.generatedContent}`);
       }
-  
+
     } catch(e) {
       console.error(e);
       toast({ variant: 'destructive', title: 'AI Error', description: 'Could not generate content.' });
@@ -202,6 +209,45 @@ function WritingPage() {
       setIsAiGenerating(false);
     }
   }
+
+  const handleGenerateSocialPost = async () => {
+    if (!selectedWriting || !user || !questsCollectionRef) return;
+  
+    const postIdea = `A social media post about my writing titled "${activeTitle}". Here's a snippet: ${activeContent.substring(0, 200)}`;
+    
+    setIsAiGenerating(true);
+    toast({ title: 'Generating Social Post...', description: 'The AI is drafting your content plan.' });
+  
+    try {
+      const socialPostResult = await generateSocialPostQuest({ postIdea });
+      
+      const newQuest: Omit<Quest, 'id'> = {
+        title: socialPostResult.title,
+        type: 'daily',
+        xpReward: 25,
+        completed: false,
+        userId: user.uid,
+        category: 'social',
+        script: socialPostResult.script,
+        hashtags: socialPostResult.hashtags,
+        socialPlatform: socialPostResult.socialPlatform,
+        socialPostType: socialPostResult.socialPostType,
+      };
+  
+      await addDocumentNonBlocking(questsCollectionRef, newQuest);
+  
+      toast({
+        title: '📱 Social Post Planned! 📱',
+        description: `"${socialPostResult.title}" is ready in your main quest list.`,
+      });
+  
+    } catch(e) {
+      console.error(e);
+      toast({ variant: 'destructive', title: 'AI Error', description: 'Could not generate social post.' });
+    } finally {
+      setIsAiGenerating(false);
+    }
+  };
 
   const writingsByCategory = (category: WritingCategory) => {
     return writings?.filter(w => w.category === category) || [];
@@ -311,13 +357,17 @@ function WritingPage() {
                     <Button variant="link" size="sm" onClick={() => new Audio(selectedWriting.audioDataUri).play()}>Play Voice Note</Button>
                 )}
                </div>
-              <div className="mt-4">
+              <div className="mt-4 flex flex-wrap gap-2">
                 <Button onClick={handleGenerateWithAi} disabled={isAiGenerating || !activeContent.trim()}>
                     {isAiGenerating ? <Loader2 className="animate-spin mr-2"/> : <Wand2 className="mr-2"/>}
                     Continue with AI
                 </Button>
-                <p className="text-xs text-gray-500 mt-2">Highlight text and click to have the AI continue writing from there, or it will continue from the end.</p>
+                 <Button onClick={handleGenerateSocialPost} variant="outline" disabled={isAiGenerating || !activeContent.trim()}>
+                    {isAiGenerating ? <Loader2 className="animate-spin mr-2"/> : <Share2 className="mr-2"/>}
+                    Create Social Post
+                </Button>
               </div>
+              <p className="text-xs text-gray-500 mt-2">Tip: Highlight text and click "Continue with AI" to have it continue from your selection.</p>
             </div>
           ) : !isLoading && writings?.length === 0 && (
             <div className="text-center h-full flex flex-col items-center justify-center">
