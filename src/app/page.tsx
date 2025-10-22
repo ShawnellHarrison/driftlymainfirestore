@@ -90,21 +90,24 @@ function AIPlanner() {
 
   useEffect(() => {
     if (optimisticQuests.length > 0 && allQuests) {
-      // Create a Set of IDs from the real quests for quick lookups.
-      const realQuestIds = new Set(allQuests.map(q => q.id));
-  
-      // Find optimistic quests that have a matching real quest in the latest data.
-      const fulfilledOptimisticQuests = optimisticQuests.filter(oq => 
-        allQuests.some(rq => 
-          !rq.id.startsWith('optimistic-') && // Ensure it's a real quest
-          (oq.title === rq.title && oq.type === rq.type) // Match on some properties
-        )
+      // Find optimistic quests that now have a corresponding real quest in the database.
+      // A real quest is one that was created at roughly the same time as the optimistic one
+      // and has the same title and type.
+      const fulfilledOptimisticQuestIds = new Set(
+        optimisticQuests
+          .filter(oq => 
+            allQuests.some(q => 
+              q.title === oq.title &&
+              q.type === oq.type &&
+              !q.id.startsWith('optimistic-') // Make sure it's a real quest from Firestore
+            )
+          )
+          .map(q => q.id)
       );
   
-      // If we found quests that have been fulfilled, remove them from the optimistic list.
-      if (fulfilledOptimisticQuests.length > 0) {
-        const fulfilledIds = new Set(fulfilledOptimisticQuests.map(q => q.id));
-        setOptimisticQuests(prev => prev.filter(oq => !fulfilledIds.has(oq.id)));
+      if (fulfilledOptimisticQuestIds.size > 0) {
+        // Remove the fulfilled optimistic quests from the local state.
+        setOptimisticQuests(prev => prev.filter(oq => !fulfilledOptimisticQuestIds.has(oq.id)));
       }
     }
   }, [allQuests, optimisticQuests]);
@@ -240,9 +243,9 @@ function AIPlanner() {
     const optimisticQuest = { ...newQuest, id: optimisticId, completed: false } as Quest;
     setOptimisticQuests(prev => [...prev, optimisticQuest]);
   
-    await addDocumentNonBlocking(questsCollectionRef, newQuest);
-    // After the non-blocking add, we don't immediately remove the optimistic quest.
-    // The useEffect hook will handle cleaning it up once the real data arrives from the listener.
+    // The non-blocking add returns a promise. We don't need to await it here,
+    // as the listener and useEffect will handle the optimistic UI.
+    addDocumentNonBlocking(questsCollectionRef, newQuest);
   };
   
   const handleDateSelect = (date: Date) => {
@@ -281,7 +284,7 @@ function AIPlanner() {
     );
   }
   
-  const combinedQuests = [...(allQuests || []), ...optimisticQuests.filter(oq => !allQuests?.some(q => q.title === oq.title))];
+  const combinedQuests = [...(allQuests || []), ...optimisticQuests];
 
 
   const filteredByDateQuests = isDateFilterActive
