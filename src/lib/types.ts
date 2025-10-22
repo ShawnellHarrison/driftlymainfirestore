@@ -52,12 +52,13 @@ export interface Quest {
   audioDataUri?: string;
   imageUrl?: string;
   category?: QuestCategory;
+  writingId?: string;
   // Work
   projectName?: string;
   priority?: 'low' | 'medium' | 'high';
   estimatedTime?: string;
   relatedContact?: string;
-  // Chore / Personal
+  // Personal
   location?: string;
   recurring?: 'daily' | 'weekly' | 'monthly';
   shoppingList?: string[];

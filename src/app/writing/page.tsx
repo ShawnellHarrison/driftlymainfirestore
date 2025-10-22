@@ -1,11 +1,12 @@
 'use client';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { collection, doc, query, orderBy } from 'firebase/firestore';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarInset, SidebarFooter } from '@/components/ui/sidebar';
 import AuthGuard from '@/components/auth/AuthGuard';
-import { type Writing, WritingCategory } from '@/lib/types';
+import { type Writing, WritingCategory, type Quest } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Book, Clapperboard, Lightbulb, Plus, Trash2, Home, Sparkles as AppSparkles, Mic, Loader2, Wand2, PenSquare } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
@@ -27,8 +28,10 @@ function WritingPage() {
   const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
+  const searchParams = useSearchParams();
 
   const writingsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'writing') : null, [firestore, user]);
+  const questsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'quests') : null, [firestore, user]);
   const writingsQuery = useMemoFirebase(() => writingsCollectionRef ? query(writingsCollectionRef, orderBy('createdAt', 'desc')) : null, [writingsCollectionRef]);
   const { data: writings, isLoading } = useCollection<Writing>(writingsQuery);
 
@@ -40,6 +43,13 @@ function WritingPage() {
 
   const mediaRecorderRef = React.useRef<MediaRecorder | null>(null);
   const audioChunksRef = React.useRef<Blob[]>([]);
+
+  useEffect(() => {
+    const writingIdFromQuery = searchParams.get('id');
+    if (writingIdFromQuery) {
+      setSelectedWritingId(writingIdFromQuery);
+    }
+  }, [searchParams]);
 
   const selectedWriting = useMemo(() => {
     if (!selectedWritingId) return null;
@@ -57,13 +67,15 @@ function WritingPage() {
   }, [selectedWriting]);
 
   useEffect(() => {
-    if (!isLoading && writings && writings.length > 0 && !selectedWritingId) {
+    const writingIdFromQuery = searchParams.get('id');
+    if (!isLoading && writings && writings.length > 0 && !selectedWritingId && !writingIdFromQuery) {
       setSelectedWritingId(writings[0].id);
     }
-  }, [isLoading, writings, selectedWritingId]);
+  }, [isLoading, writings, selectedWritingId, searchParams]);
 
-  const handleCreateNew = (category: WritingCategory, title: string, content = '', audioDataUri?: string) => {
-    if (!user || !writingsCollectionRef) return;
+  const handleCreateNew = async (category: WritingCategory, title: string, content = '', audioDataUri?: string) => {
+    if (!user || !writingsCollectionRef || !questsCollectionRef) return;
+    
     const newWriting: Omit<Writing, 'id'> = {
       userId: user.uid,
       title,
@@ -72,12 +84,23 @@ function WritingPage() {
       audioDataUri,
       createdAt: new Date().toISOString(),
     };
-    addDocumentNonBlocking(writingsCollectionRef, newWriting)
-      .then(docRef => {
-        if (docRef) {
-          setSelectedWritingId(docRef.id);
-        }
-      });
+
+    const docRef = await addDocumentNonBlocking(writingsCollectionRef, newWriting);
+    if (docRef) {
+      setSelectedWritingId(docRef.id);
+      
+      const newQuest: Omit<Quest, 'id'> = {
+        userId: user.uid,
+        title: `Continue: ${title}`,
+        type: 'daily',
+        xpReward: 20,
+        completed: false,
+        category: 'writing',
+        writingId: docRef.id,
+      };
+      addDocumentNonBlocking(questsCollectionRef, newQuest);
+    }
+    
     toast({ title: `${category} created!`, description: `"${title}" has been added.`});
   };
 
@@ -278,10 +301,18 @@ function WritingPage() {
   );
 }
 
+function SuspendedWritingPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <WritingPage />
+    </Suspense>
+  )
+}
+
 export default function Writing() {
     return (
         <AuthGuard>
-            <WritingPage />
+            <SuspendedWritingPage />
         </AuthGuard>
     )
 }

@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { format, parseISO } from 'date-fns';
 import Image from 'next/image';
+import Link from 'next/link';
 
 
 interface QuestItemProps {
@@ -141,6 +142,17 @@ const ActionButtons = ({ quest, onEditDetails }: { quest: Quest; onEditDetails: 
       }
     }
   };
+
+  if (quest.category === 'writing' && quest.writingId) {
+    return (
+      <Button asChild className="flex items-center gap-1 text-xs bg-stone-500/20 text-stone-400 px-3 py-1.5 rounded-full hover:bg-stone-500/30 transition border border-stone-500/30 h-auto">
+        <Link href={`/writing?id=${quest.writingId}`}>
+          <PenSquare className="w-3 h-3" />
+          Open in Editor
+        </Link>
+      </Button>
+    )
+  }
 
   switch (quest.type) {
     case 'note':
