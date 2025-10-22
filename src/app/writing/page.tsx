@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, Suspense, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { collection, doc, query, orderBy } from 'firebase/firestore';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -43,6 +43,7 @@ function WritingPage() {
 
   const mediaRecorderRef = React.useRef<MediaRecorder | null>(null);
   const audioChunksRef = React.useRef<Blob[]>([]);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     const writingIdFromQuery = searchParams.get('id');
@@ -75,7 +76,7 @@ function WritingPage() {
 
   const handleCreateNew = async (category: WritingCategory, title: string, content = '', audioDataUri?: string) => {
     if (!user || !writingsCollectionRef || !questsCollectionRef) return;
-
+  
     const newWriting: Omit<Writing, 'id'> = {
       userId: user.uid,
       title,
@@ -84,9 +85,9 @@ function WritingPage() {
       createdAt: new Date().toISOString(),
       ...(audioDataUri && { audioDataUri }),
     };
-
+  
     const docRef = await addDocumentNonBlocking(writingsCollectionRef, newWriting);
-
+  
     if (docRef && docRef.id) {
         setSelectedWritingId(docRef.id);
         
@@ -158,17 +159,47 @@ function WritingPage() {
   };
 
   const handleGenerateWithAi = async () => {
-    if (!activeContent.trim() || !selectedWriting) return;
+    if (!selectedWriting) return;
+  
+    const textarea = textareaRef.current;
+    let prompt = activeContent;
+    let selectionStart = -1;
+    let selectionEnd = -1;
+  
+    if (textarea) {
+      selectionStart = textarea.selectionStart;
+      selectionEnd = textarea.selectionEnd;
+  
+      if (selectionStart !== selectionEnd) {
+        prompt = textarea.value.substring(selectionStart, selectionEnd);
+      }
+    }
+
+    if (!prompt.trim()) return;
+  
     setIsAiGenerating(true);
     toast({ title: 'AI is writing...', description: 'Please wait for the magic.' });
+  
     try {
-        const result = await generateWritingContent({ prompt: activeContent });
+      const result = await generateWritingContent({ prompt });
+      
+      if (selectionStart !== -1 && selectionEnd !== -1 && selectionStart !== selectionEnd) {
+        // If there was a selection, replace it with the generated content
+        const newContent = 
+          activeContent.substring(0, selectionStart) + 
+          result.generatedContent + 
+          activeContent.substring(selectionEnd);
+        setActiveContent(newContent);
+      } else {
+        // Otherwise, append the content
         setActiveContent(prev => `${prev}\n\n${result.generatedContent}`);
+      }
+  
     } catch(e) {
-        console.error(e);
-        toast({ variant: 'destructive', title: 'AI Error', description: 'Could not generate content.' });
+      console.error(e);
+      toast({ variant: 'destructive', title: 'AI Error', description: 'Could not generate content.' });
     } finally {
-        setIsAiGenerating(false);
+      setIsAiGenerating(false);
     }
   }
 
@@ -266,6 +297,7 @@ function WritingPage() {
           {selectedWriting ? (
             <div className="h-full flex flex-col">
               <Textarea 
+                ref={textareaRef}
                 value={activeContent}
                 onChange={(e) => setActiveContent(e.target.value)}
                 placeholder={`Start writing your ${selectedWriting.category.toLowerCase()} here...`}
@@ -317,5 +349,3 @@ export default function Writing() {
         </AuthGuard>
     )
 }
-
-    
