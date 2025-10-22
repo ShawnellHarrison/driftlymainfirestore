@@ -178,7 +178,8 @@ function AIPlanner() {
         completed: false,
         userId: user.uid,
         category: finalCategory,
-        ...(audioDataUri ? { audioDataUri } : { description: '' }),
+        ...(audioDataUri && { audioDataUri }),
+        ...(!audioDataUri && { description: '' }),
         ...(deadline && { deadline }),
       };
     }
@@ -356,5 +357,3 @@ export default function AIPlannerPage() {
     </AuthGuard>
   )
 }
-
-    
