@@ -84,7 +84,6 @@ function AIPlanner() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [editingQuest, setEditingQuest] = useState<Quest | null>(null);
   const [questDetails, setQuestDetails] = useState('');
-  const [optimisticQuests, setOptimisticQuests] = useState<Quest[]>([]);
   const [showTreatsDrawer, setShowTreatsDrawer] = useState(false);
   const [isDateFilterActive, setIsDateFilterActive] = useState(false);
 
@@ -160,7 +159,6 @@ function AIPlanner() {
   
     const { audioDataUri, imageUrl, aiResult, socialPostResult, typeOverride, category } = options;
   
-    const optimisticId = `optimistic-${Date.now()}`;
     const deadline = isDateFilterActive ? format(selectedDate, 'yyyy-MM-dd') : (aiResult?.deadline ? format(parseISO(aiResult.deadline), 'yyyy-MM-dd') : undefined);
   
     let newQuest: Omit<Quest, 'id'>;
@@ -215,15 +213,7 @@ function AIPlanner() {
       };
     }
   
-    const optimisticQuest = { ...newQuest, id: optimisticId, completed: false } as Quest;
-    setOptimisticQuests(prev => [...prev, optimisticQuest]);
-  
-    // The non-blocking add returns a promise. We don't need to await it here,
-    // as the listener and useEffect will handle the optimistic UI.
-    addDocumentNonBlocking(questsCollectionRef, newQuest).then(() => {
-        // Once the real quest is created, remove the optimistic one.
-        setOptimisticQuests(prev => prev.filter(q => q.id !== optimisticId));
-    });
+    addDocumentNonBlocking(questsCollectionRef, newQuest);
   };
   
   const handleDateSelect = (date: Date) => {
@@ -262,7 +252,7 @@ function AIPlanner() {
     );
   }
   
-  const combinedQuests = [...(allQuests || []), ...optimisticQuests];
+  const combinedQuests = allQuests || [];
 
 
   const filteredByDateQuests = isDateFilterActive
