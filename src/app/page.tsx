@@ -88,31 +88,6 @@ function AIPlanner() {
   const [showTreatsDrawer, setShowTreatsDrawer] = useState(false);
   const [isDateFilterActive, setIsDateFilterActive] = useState(false);
 
-  useEffect(() => {
-    if (optimisticQuests.length > 0 && allQuests) {
-      // Find optimistic quests that now have a corresponding real quest in the database.
-      // A real quest is one that was created at roughly the same time as the optimistic one
-      // and has the same title and type.
-      const fulfilledOptimisticQuestIds = new Set(
-        optimisticQuests
-          .filter(oq => 
-            allQuests.some(q => 
-              q.title === oq.title &&
-              q.type === oq.type &&
-              !q.id.startsWith('optimistic-') // Make sure it's a real quest from Firestore
-            )
-          )
-          .map(q => q.id)
-      );
-  
-      if (fulfilledOptimisticQuestIds.size > 0) {
-        // Remove the fulfilled optimistic quests from the local state.
-        setOptimisticQuests(prev => prev.filter(oq => !fulfilledOptimisticQuestIds.has(oq.id)));
-      }
-    }
-  }, [allQuests, optimisticQuests]);
-
-
   const handleUpdateQuestDetails = () => {
     if (editingQuest && user) {
       const questDocRef = doc(firestore, 'users', user.uid, 'quests', editingQuest.id);
@@ -245,7 +220,10 @@ function AIPlanner() {
   
     // The non-blocking add returns a promise. We don't need to await it here,
     // as the listener and useEffect will handle the optimistic UI.
-    addDocumentNonBlocking(questsCollectionRef, newQuest);
+    addDocumentNonBlocking(questsCollectionRef, newQuest).then(() => {
+        // Once the real quest is created, remove the optimistic one.
+        setOptimisticQuests(prev => prev.filter(q => q.id !== optimisticId));
+    });
   };
   
   const handleDateSelect = (date: Date) => {
