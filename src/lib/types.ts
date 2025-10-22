@@ -50,6 +50,7 @@ export interface Quest {
   description?: string;
   deadline?: string;
   audioDataUri?: string;
+  imageDataUri?: string;
   category?: QuestCategory;
   // Work
   projectName?: string;

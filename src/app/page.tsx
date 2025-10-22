@@ -145,13 +145,12 @@ function AIPlanner() {
     }
   };
 
-  const handleCreateQuest = (questTitle: string, audioDataUri?: string, aiResult?: GenerateNewQuestOutput, typeOverride?: QuestType, category?: QuestCategory) => {
+  const handleCreateQuest = (questTitle: string, { audioDataUri, imageDataUri, aiResult, typeOverride, category }: { audioDataUri?: string; imageDataUri?: string; aiResult?: GenerateNewQuestOutput; typeOverride?: QuestType; category?: QuestCategory; }) => {
     if (!user || !questsCollectionRef) return;
   
     const optimisticId = `optimistic-${Date.now()}`;
     const deadline = isDateFilterActive ? format(selectedDate, 'yyyy-MM-dd') : (aiResult?.deadline ? format(parseISO(aiResult.deadline), 'yyyy-MM-dd') : undefined);
-    const finalCategory = category || 'other';
-  
+    
     let newQuest: Omit<Quest, 'id'>;
   
     if (aiResult) {
@@ -163,7 +162,7 @@ function AIPlanner() {
         description: questDetails,
         completed: false,
         userId: user.uid,
-        category: finalCategory,
+        category: category || 'other',
         ...(deadline && { deadline }),
       };
       toast({
@@ -177,8 +176,9 @@ function AIPlanner() {
         xpReward: typeOverride === 'shopping' ? 10 : 15,
         completed: false,
         userId: user.uid,
-        category: finalCategory,
+        category: category || 'other',
         ...(audioDataUri && { audioDataUri }),
+        ...(imageDataUri && { imageDataUri }),
         ...(!audioDataUri && { description: '' }),
         ...(deadline && { deadline }),
       };

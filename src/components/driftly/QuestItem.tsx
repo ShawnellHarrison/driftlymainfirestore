@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { format, parseISO } from 'date-fns';
+import Image from 'next/image';
 
 
 interface QuestItemProps {
@@ -198,23 +199,32 @@ const ActionButtons = ({ quest, onEditDetails }: { quest: Quest; onEditDetails: 
   }
 };
 
-const QuestDescription = ({ description }: { description: string }) => {
-  if (!description) return null;
+const QuestDescription = ({ description, imageDataUri }: { description?: string, imageDataUri?: string }) => {
+  const hasContent = description || imageDataUri;
+  if (!hasContent) return null;
 
-  // Check if the description contains list-like formatting
-  if (description.includes('* ')) {
-    const lines = description.split('\n').filter(line => line.trim() !== '');
-    return (
-      <ul className="text-xs text-gray-500 list-disc pl-5 space-y-1 mt-1">
-        {lines.map((line, index) => (
-          <li key={index} className="text-gray-400">{line.replace('* ', '')}</li>
-        ))}
-      </ul>
-    );
-  }
-
-  return <p className="text-xs text-gray-500">{description}</p>;
+  return (
+    <div className="mt-2 space-y-2">
+      {imageDataUri && (
+        <div className="relative w-full aspect-video rounded-md overflow-hidden">
+          <Image src={imageDataUri} alt="Quest image" layout="fill" objectFit="cover" />
+        </div>
+      )}
+      {description && (
+        description.includes('* ') ? (
+          <ul className="text-xs text-gray-500 list-disc pl-5 space-y-1 mt-1">
+            {description.split('\n').filter(line => line.trim() !== '').map((line, index) => (
+              <li key={index} className="text-gray-400">{line.replace('* ', '')}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-xs text-gray-400">{description}</p>
+        )
+      )}
+    </div>
+  );
 };
+
 
 export default function QuestItem({ quest, onComplete, onEditDetails }: QuestItemProps) {
   const config = questTypeConfig[quest.type] || questTypeConfig.note;
@@ -243,7 +253,7 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
           className={cn("mt-1 w-5 h-5 rounded border-2 bg-gray-900 form-checkbox", borderColor, checkedColor, quest.completed ? "cursor-not-allowed" : "cursor-pointer", 'focus:ring-0 focus:ring-offset-0')}
         />
         <div className="flex-1">
-          <div className="flex items-center flex-wrap gap-2 mb-1">
+          <div className="flex items-center flex-wrap gap-2">
             <p className={cn("font-medium font-headline", quest.completed ? "text-gray-500 line-through" : "text-gray-200")}>
               {quest.title}
             </p>
@@ -252,7 +262,6 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
             {quest.type === 'voice' && !quest.completed && <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full border border-green-500/30">Voice Quest</span>}
              {isHealthQuest && !quest.completed && <span className="text-xs bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full border border-red-500/30">Health</span>}
           </div>
-          <QuestDescription description={quest.description || ''} />
           {!quest.completed && <QuestSpecificDetails quest={quest} />}
         </div>
         {!quest.completed && (
@@ -261,6 +270,11 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
           </Button>
         )}
       </div>
+      
+      <div className="pl-8">
+        <QuestDescription description={quest.description} imageDataUri={quest.imageDataUri} />
+      </div>
+
       {!quest.completed && (
         <div className="flex gap-2 mt-3 pl-8">
           <ActionButtons quest={quest} onEditDetails={onEditDetails} />
