@@ -3,11 +3,11 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { collection, doc, query, orderBy } from 'firebase/firestore';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarInset } from '@/components/ui/sidebar';
+import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarInset, SidebarFooter } from '@/components/ui/sidebar';
 import AuthGuard from '@/components/auth/AuthGuard';
 import { type Writing, WritingCategory } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Book, Clapperboard, Lightbulb, Plus, Trash2, Home, Sparkles as AppSparkles, Mic, Loader2, Wand2 } from 'lucide-react';
+import { Book, Clapperboard, Lightbulb, Plus, Trash2, Home, Sparkles as AppSparkles, Mic, Loader2, Wand2, PenSquare } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { transcribeAudio } from '@/ai/flows/transcribe-audio';
@@ -62,7 +62,7 @@ function WritingPage() {
     }
   }, [isLoading, writings, selectedWritingId]);
 
-  const handleCreateNew = async (category: WritingCategory, title: string, content = '', audioDataUri?: string) => {
+  const handleCreateNew = (category: WritingCategory, title: string, content = '', audioDataUri?: string) => {
     if (!user || !writingsCollectionRef) return;
     const newWriting: Omit<Writing, 'id'> = {
       userId: user.uid,
@@ -72,10 +72,12 @@ function WritingPage() {
       audioDataUri,
       createdAt: new Date().toISOString(),
     };
-    const docRef = await addDocumentNonBlocking(writingsCollectionRef, newWriting);
-    if(docRef) {
-        setSelectedWritingId(docRef.id);
-    }
+    addDocumentNonBlocking(writingsCollectionRef, newWriting)
+      .then(docRef => {
+        if (docRef) {
+          setSelectedWritingId(docRef.id);
+        }
+      });
     toast({ title: `${category} created!`, description: `"${title}" has been added.`});
   };
 
@@ -114,7 +116,7 @@ function WritingPage() {
             try {
               const { transcription } = await transcribeAudio({ audioDataUri: base64Audio });
               const { category } = await categorizeWriting({ content: transcription });
-              await handleCreateNew(category, `Voice Note: ${new Date().toLocaleString()}`, transcription, base64Audio);
+              handleCreateNew(category, `Voice Note: ${new Date().toLocaleString()}`, transcription, base64Audio);
             } catch (e) {
                 console.error(e);
               toast({ variant: 'destructive', title: 'Error', description: 'Could not process audio.' });
