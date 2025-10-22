@@ -8,5 +8,5 @@ import '@/ai/flows/transcribe-audio.ts';
 import '@/ai/flows/is-food-item.ts';
 import '@/ai/flows/categorize-quest.ts';
 import '@/ai/flows/generate-social-post-quest.ts';
-
-    
+import '@/ai/flows/categorize-writing.ts';
+import '@/ai/flows/generate-writing-content.ts';

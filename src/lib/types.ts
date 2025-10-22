@@ -100,4 +100,14 @@ export interface Reward {
   unlockCondition?: 'dailyGoal' | 'streakMilestone' | 'questCompletion';
 }
 
-    
+export type WritingCategory = 'Chapter' | 'Screenplay' | 'Idea';
+
+export interface Writing {
+  id: string;
+  userId: string;
+  title: string;
+  content: string;
+  category: WritingCategory;
+  audioDataUri?: string;
+  createdAt: string; 
+}

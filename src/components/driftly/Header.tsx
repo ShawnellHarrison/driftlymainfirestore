@@ -1,5 +1,5 @@
 import type { PlayerStats } from '@/lib/types';
-import { CalendarDays, MoreVertical, Trash2, Zap, Gift, X, User } from 'lucide-react';
+import { CalendarDays, MoreVertical, Trash2, Zap, Gift, X, User, PenSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import XpBar from './XpBar';
 import PlayerStatsGrid from './PlayerStats';
@@ -54,6 +54,11 @@ export default function Header({ playerStats, showCalendar, onToggleCalendar, on
                 className="bg-white/20 backdrop-blur-sm h-9 w-9 rounded-xl hover:bg-white/30 transition"
               >
                 <Gift className="w-5 h-5" />
+              </Button>
+              <Button asChild size="icon" variant="ghost" className="bg-white/20 backdrop-blur-sm h-9 w-9 rounded-xl hover:bg-white/30 transition">
+                <Link href="/writing">
+                  <PenSquare className="w-5 h-5" />
+                </Link>
               </Button>
               <Button asChild size="icon" variant="ghost" className="bg-white/20 backdrop-blur-sm h-9 w-9 rounded-xl hover:bg-white/30 transition">
                 <Link href="/profile">

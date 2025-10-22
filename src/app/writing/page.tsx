@@ -1,0 +1,285 @@
+'use client';
+import React, { useState, useEffect, useMemo } from 'react';
+import { collection, doc, query, orderBy } from 'firebase/firestore';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarInset } from '@/components/ui/sidebar';
+import AuthGuard from '@/components/auth/AuthGuard';
+import { type Writing, WritingCategory } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { Book, Clapperboard, Lightbulb, Plus, Trash2, Home, Sparkles as AppSparkles, Mic, Loader2, Wand2 } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { transcribeAudio } from '@/ai/flows/transcribe-audio';
+import { categorizeWriting } from '@/ai/flows/categorize-writing';
+import { generateWritingContent } from '@/ai/flows/generate-writing-content';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { formatDistanceToNow } from 'date-fns';
+import Link from 'next/link';
+
+const categoryIcons: Record<WritingCategory, React.ElementType> = {
+  Chapter: Book,
+  Screenplay: Clapperboard,
+  Idea: Lightbulb,
+};
+
+function WritingPage() {
+  const { user } = useUser();
+  const firestore = useFirestore();
+  const { toast } = useToast();
+
+  const writingsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'writing') : null, [firestore, user]);
+  const writingsQuery = useMemoFirebase(() => writingsCollectionRef ? query(writingsCollectionRef, orderBy('createdAt', 'desc')) : null, [writingsCollectionRef]);
+  const { data: writings, isLoading } = useCollection<Writing>(writingsQuery);
+
+  const [selectedWritingId, setSelectedWritingId] = useState<string | null>(null);
+  const [activeContent, setActiveContent] = useState('');
+  const [activeTitle, setActiveTitle] = useState('');
+  const [isRecording, setIsRecording] = useState(false);
+  const [isAiGenerating, setIsAiGenerating] = useState(false);
+
+  const mediaRecorderRef = React.useRef<MediaRecorder | null>(null);
+  const audioChunksRef = React.useRef<Blob[]>([]);
+
+  const selectedWriting = useMemo(() => {
+    if (!selectedWritingId) return null;
+    return writings?.find(w => w.id === selectedWritingId) || null;
+  }, [selectedWritingId, writings]);
+
+  useEffect(() => {
+    if (selectedWriting) {
+      setActiveContent(selectedWriting.content);
+      setActiveTitle(selectedWriting.title);
+    } else {
+      setActiveContent('');
+      setActiveTitle('');
+    }
+  }, [selectedWriting]);
+
+  useEffect(() => {
+    if (!isLoading && writings && writings.length > 0 && !selectedWritingId) {
+      setSelectedWritingId(writings[0].id);
+    }
+  }, [isLoading, writings, selectedWritingId]);
+
+  const handleCreateNew = async (category: WritingCategory, title: string, content = '', audioDataUri?: string) => {
+    if (!user || !writingsCollectionRef) return;
+    const newWriting: Omit<Writing, 'id'> = {
+      userId: user.uid,
+      title,
+      content,
+      category,
+      audioDataUri,
+      createdAt: new Date().toISOString(),
+    };
+    const docRef = await addDocumentNonBlocking(writingsCollectionRef, newWriting);
+    if(docRef) {
+        setSelectedWritingId(docRef.id);
+    }
+    toast({ title: `${category} created!`, description: `"${title}" has been added.`});
+  };
+
+  const handleSave = () => {
+    if (!selectedWriting || !user) return;
+    const docRef = doc(firestore, 'users', user.uid, 'writing', selectedWriting.id);
+    updateDocumentNonBlocking(docRef, { content: activeContent, title: activeTitle });
+    toast({ title: 'Saved!', description: 'Your changes have been saved.'});
+  };
+
+  const handleDelete = () => {
+    if (!selectedWriting || !user) return;
+    const docRef = doc(firestore, 'users', user.uid, 'writing', selectedWriting.id);
+    deleteDocumentNonBlocking(docRef);
+    toast({ title: 'Deleted!', description: `"${selectedWriting.title}" has been deleted.`});
+    setSelectedWritingId(null);
+  }
+
+  const handleMicClick = async () => {
+    if (isRecording) {
+      mediaRecorderRef.current?.stop();
+      setIsRecording(false);
+    } else {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorderRef.current = new MediaRecorder(stream);
+        audioChunksRef.current = [];
+        mediaRecorderRef.current.ondataavailable = event => audioChunksRef.current.push(event.data);
+        mediaRecorderRef.current.onstop = async () => {
+          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+          const reader = new FileReader();
+          reader.readAsDataURL(audioBlob);
+          reader.onloadend = async () => {
+            const base64Audio = reader.result as string;
+            toast({ title: 'Transcribing Audio...', description: 'Please wait.' });
+            try {
+              const { transcription } = await transcribeAudio({ audioDataUri: base64Audio });
+              const { category } = await categorizeWriting({ content: transcription });
+              await handleCreateNew(category, `Voice Note: ${new Date().toLocaleString()}`, transcription, base64Audio);
+            } catch (e) {
+                console.error(e);
+              toast({ variant: 'destructive', title: 'Error', description: 'Could not process audio.' });
+            }
+          };
+          stream.getTracks().forEach(track => track.stop());
+        };
+        mediaRecorderRef.current.start();
+        setIsRecording(true);
+        toast({ title: 'Recording...', description: 'Click mic again to stop.' });
+      } catch (error) {
+        toast({ variant: 'destructive', title: 'Microphone Error' });
+      }
+    }
+  };
+
+  const handleGenerateWithAi = async () => {
+    if (!activeContent.trim() || !selectedWriting) return;
+    setIsAiGenerating(true);
+    toast({ title: 'AI is writing...', description: 'Please wait for the magic.' });
+    try {
+        const result = await generateWritingContent({ prompt: activeContent });
+        setActiveContent(prev => `${prev}\n\n${result.generatedContent}`);
+    } catch(e) {
+        console.error(e);
+        toast({ variant: 'destructive', title: 'AI Error', description: 'Could not generate content.' });
+    } finally {
+        setIsAiGenerating(false);
+    }
+  }
+
+  const writingsByCategory = (category: WritingCategory) => {
+    return writings?.filter(w => w.category === category) || [];
+  };
+
+  return (
+    <SidebarProvider>
+      <Sidebar side="left" className="border-r border-gray-700">
+        <SidebarHeader>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+                <PenSquare className="w-6 h-6 text-purple-400" />
+                <h2 className="text-lg font-bold text-white font-headline">Writing</h2>
+            </div>
+            <SidebarTrigger />
+          </div>
+        </SidebarHeader>
+        <SidebarContent className="p-2">
+          <SidebarMenu>
+            {(['Chapter', 'Screenplay', 'Idea'] as WritingCategory[]).map(category => (
+              <SidebarMenuItem key={category}>
+                <h3 className="text-sm font-semibold text-gray-400 px-2 mt-2 mb-1 flex items-center gap-2">
+                  {React.createElement(categoryIcons[category], { className: 'w-4 h-4' })}
+                  {category}s
+                </h3>
+                {writingsByCategory(category).map(writing => (
+                  <SidebarMenuButton 
+                    key={writing.id} 
+                    onClick={() => setSelectedWritingId(writing.id)}
+                    isActive={selectedWritingId === writing.id}
+                    className="justify-between"
+                  >
+                    <span className="truncate flex-1">{writing.title}</span>
+                  </SidebarMenuButton>
+                ))}
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarContent>
+        <SidebarFooter>
+            <Button asChild variant="ghost"><Link href="/"><Home className="mr-2"/> Back to Quests</Link></Button>
+             <Select onValueChange={(value: WritingCategory) => handleCreateNew(value, `New ${value}`)}>
+                <SelectTrigger className="w-full">
+                    <Plus className="w-4 h-4 mr-2" />
+                    <span>New Entry</span>
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="Chapter">Chapter</SelectItem>
+                    <SelectItem value="Screenplay">Screenplay</SelectItem>
+                    <SelectItem value="Idea">Idea</SelectItem>
+                </SelectContent>
+            </Select>
+        </SidebarFooter>
+      </Sidebar>
+
+      <SidebarInset className="bg-gray-900 text-white">
+        <header className="p-4 flex items-center justify-between border-b border-gray-700">
+          <div className="flex items-center gap-4">
+            <SidebarTrigger className="md:hidden" />
+            {selectedWriting ? (
+                <input 
+                    type="text"
+                    value={activeTitle}
+                    onChange={(e) => setActiveTitle(e.target.value)}
+                    className="text-xl font-bold bg-transparent border-0 ring-0 focus:ring-0 focus:outline-none p-0"
+                    placeholder="Untitled"
+                />
+            ) : <AppSparkles className="h-6 w-6 animate-spin text-purple-400" />}
+          </div>
+          <div className="flex items-center gap-2">
+            {selectedWriting && (
+              <>
+                <Button variant="ghost" size="icon" onClick={handleDelete}><Trash2 className="text-red-400"/></Button>
+                <Button onClick={handleSave}>Save</Button>
+              </>
+            )}
+            <Button
+                size="icon"
+                onClick={handleMicClick}
+                className={isRecording ? 'bg-red-500 animate-pulse' : ''}
+            >
+                <Mic />
+            </Button>
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-y-auto p-6 relative">
+          {isLoading && !selectedWriting && (
+            <div className="flex items-center justify-center h-full">
+                <AppSparkles className="h-16 w-16 animate-spin text-purple-400" />
+            </div>
+          )}
+          {selectedWriting ? (
+            <div className="h-full flex flex-col">
+              <Textarea 
+                value={activeContent}
+                onChange={(e) => setActiveContent(e.target.value)}
+                placeholder={`Start writing your ${selectedWriting.category.toLowerCase()} here...`}
+                className="flex-1 w-full bg-gray-800 border-gray-700 rounded-lg p-4 text-base resize-none focus-visible:ring-purple-500"
+              />
+               <div className="flex items-center justify-between mt-2 text-xs text-gray-500">
+                <span>
+                    {`Last updated ${formatDistanceToNow(new Date(selectedWriting.createdAt), { addSuffix: true })}`}
+                </span>
+                {selectedWriting.audioDataUri && (
+                    <Button variant="link" size="sm" onClick={() => new Audio(selectedWriting.audioDataUri).play()}>Play Voice Note</Button>
+                )}
+               </div>
+              <div className="mt-4">
+                <Button onClick={handleGenerateWithAi} disabled={isAiGenerating || !activeContent.trim()}>
+                    {isAiGenerating ? <Loader2 className="animate-spin mr-2"/> : <Wand2 className="mr-2"/>}
+                    Continue with AI
+                </Button>
+                <p className="text-xs text-gray-500 mt-2">Highlight text and click to have the AI continue writing from there, or it will continue from the end.</p>
+              </div>
+            </div>
+          ) : !isLoading && writings?.length === 0 && (
+            <div className="text-center h-full flex flex-col items-center justify-center">
+                <h3 className="text-2xl font-bold">Welcome to your Writing Space</h3>
+                <p className="text-gray-400 mt-2">Create a new Chapter, Screenplay or Idea to get started.</p>
+                <Button className="mt-4" onClick={() => handleCreateNew('Idea', 'My First Idea')}>
+                    <Plus className="mr-2"/> Create your first entry
+                </Button>
+            </div>
+          )}
+        </main>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}
+
+export default function Writing() {
+    return (
+        <AuthGuard>
+            <WritingPage />
+        </AuthGuard>
+    )
+}

@@ -241,6 +241,22 @@
         "unlockCondition": { "type": "string", "enum": ["dailyGoal", "streakMilestone", "questCompletion"] }
       },
       "required": ["id", "userId", "name", "type", "unlocked", "claimed"]
+    },
+    "Writing": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Writing",
+      "description": "Represents a piece of writing, like a chapter, screenplay, or idea.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "category": { "type": "string", "enum": ["Chapter", "Screenplay", "Idea"] },
+        "audioDataUri": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "content", "category", "createdAt"]
     }
   },
   "auth": {
@@ -285,8 +301,12 @@
         "$ref": "#/entities/Reward"
       },
       "description": "Stores user-defined rewards. Path-based ownership ensures only the authenticated user can access their own rewards."
+    },
+    "/users/{userId}/writing/{writingId}": {
+      "schema": {
+        "$ref": "#/entities/Writing"
+      },
+      "description": "Stores writing entries for a specific user."
     }
   }
 }
-
-    
