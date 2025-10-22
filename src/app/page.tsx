@@ -90,23 +90,22 @@ function AIPlanner() {
 
   useEffect(() => {
     if (optimisticQuests.length > 0 && allQuests) {
-      const newQuestIds = allQuests.map(q => q.id);
-      optimisticQuests.forEach(oq => {
-        // If an optimistic quest's corresponding real quest is now in `allQuests`,
-        // it means the write has completed AND the UI has updated.
-        // It's time to remove the optimistic one.
-        // This is a simplified check. A more robust way might match on title/creation time.
-        // For now, we assume any new quest could be the one.
-        // Let's refine this to check if a recently added quest from firestore exists.
-        const recentlyAdded = allQuests.find(q => 
-          !optimisticQuests.some(op => op.id === q.id) &&
-          (Date.now() - (q.deadline ? new Date(q.deadline).getTime() : Date.now())) < 5000
-        );
-
-        if (recentlyAdded) {
-          setOptimisticQuests(prev => prev.filter(optQuest => optQuest.id !== oq.id));
-        }
-      });
+      // Create a Set of IDs from the real quests for quick lookups.
+      const realQuestIds = new Set(allQuests.map(q => q.id));
+  
+      // Find optimistic quests that have a matching real quest in the latest data.
+      const fulfilledOptimisticQuests = optimisticQuests.filter(oq => 
+        allQuests.some(rq => 
+          !rq.id.startsWith('optimistic-') && // Ensure it's a real quest
+          (oq.title === rq.title && oq.type === rq.type) // Match on some properties
+        )
+      );
+  
+      // If we found quests that have been fulfilled, remove them from the optimistic list.
+      if (fulfilledOptimisticQuests.length > 0) {
+        const fulfilledIds = new Set(fulfilledOptimisticQuests.map(q => q.id));
+        setOptimisticQuests(prev => prev.filter(oq => !fulfilledIds.has(oq.id)));
+      }
     }
   }, [allQuests, optimisticQuests]);
 
@@ -168,7 +167,7 @@ function AIPlanner() {
     }
   };
 
-  const handleCreateQuest = (
+  const handleCreateQuest = async (
     questTitle: string,
     options: {
       audioDataUri?: string;
@@ -230,7 +229,7 @@ function AIPlanner() {
         xpReward: typeOverride === 'shopping' ? 10 : 15,
         completed: false,
         userId: user.uid,
-        category: category || 'other',
+        category: category || 'personal',
         ...(audioDataUri && { audioDataUri }),
         ...(imageUrl && { imageUrl }),
         ...(!audioDataUri && { description: '' }),
@@ -241,9 +240,9 @@ function AIPlanner() {
     const optimisticQuest = { ...newQuest, id: optimisticId, completed: false } as Quest;
     setOptimisticQuests(prev => [...prev, optimisticQuest]);
   
-    // We don't remove the optimistic quest immediately anymore.
-    // The useEffect hook will handle cleaning it up once the real data arrives.
-    addDocumentNonBlocking(questsCollectionRef, newQuest);
+    await addDocumentNonBlocking(questsCollectionRef, newQuest);
+    // After the non-blocking add, we don't immediately remove the optimistic quest.
+    // The useEffect hook will handle cleaning it up once the real data arrives from the listener.
   };
   
   const handleDateSelect = (date: Date) => {
@@ -282,7 +281,8 @@ function AIPlanner() {
     );
   }
   
-  const combinedQuests = [...(allQuests || []), ...optimisticQuests];
+  const combinedQuests = [...(allQuests || []), ...optimisticQuests.filter(oq => !allQuests?.some(q => q.title === oq.title))];
+
 
   const filteredByDateQuests = isDateFilterActive
     ? combinedQuests.filter(q => q.deadline && isSameDay(new Date(q.deadline), selectedDate))
