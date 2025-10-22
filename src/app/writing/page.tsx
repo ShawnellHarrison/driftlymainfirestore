@@ -192,15 +192,12 @@ function WritingPage() {
     try {
       const result = await generateWritingContent({ prompt });
       
-      if (isTextSelected) {
-        const newContent = 
-          textarea.value.substring(0, selectionStart) + 
-          result.generatedContent + 
-          textarea.value.substring(selectionEnd);
-        setActiveContent(newContent);
-      } else {
-        setActiveContent(prev => `${prev}\n\n${result.generatedContent}`);
-      }
+      const newContent = 
+        textarea.value.substring(0, selectionStart) + 
+        result.generatedContent + 
+        textarea.value.substring(selectionEnd);
+      setActiveContent(newContent);
+      
 
     } catch(e) {
       console.error(e);
