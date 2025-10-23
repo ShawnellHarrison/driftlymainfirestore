@@ -254,14 +254,36 @@ function AIPlanner() {
   
   const combinedQuests = allQuests || [];
 
+  const safeIsSameDay = (dateLeft: Date, dateRight: Date) => {
+    try {
+      return isSameDay(dateLeft, dateRight);
+    } catch (error) {
+      return false;
+    }
+  };
 
   const filteredByDateQuests = isDateFilterActive
-    ? combinedQuests.filter(q => q.deadline && isSameDay(new Date(q.deadline), selectedDate))
-    : combinedQuests;
+  ? combinedQuests.filter(q => {
+      if (!q.deadline) return false;
+      // The deadline is a string like 'YYYY-MM-DD'. We need to parse it as UTC.
+      // Appending 'T00:00:00' ensures it's parsed as local midnight,
+      // and adding the timezone offset manually counters `new Date()`'s local conversion.
+      const deadlineDate = new Date(q.deadline);
+      const userTimezoneOffset = deadlineDate.getTimezoneOffset() * 60000;
+      const correctedDate = new Date(deadlineDate.getTime() + userTimezoneOffset);
+      return safeIsSameDay(correctedDate, selectedDate);
+    })
+  : combinedQuests;
 
   const otherQuests = filteredByDateQuests.filter(q => q.type !== 'shopping');
   const dateFilteredShoppingQuests = isDateFilterActive
-    ? shoppingQuests?.filter(q => q.deadline && isSameDay(new Date(q.deadline), selectedDate))
+    ? shoppingQuests?.filter(q => {
+      if (!q.deadline) return false;
+      const deadlineDate = new Date(q.deadline);
+      const userTimezoneOffset = deadlineDate.getTimezoneOffset() * 60000;
+      const correctedDate = new Date(deadlineDate.getTime() + userTimezoneOffset);
+      return safeIsSameDay(correctedDate, selectedDate);
+      })
     : shoppingQuests;
 
 
@@ -382,3 +404,5 @@ export default function AIPlannerPage() {
     </AuthGuard>
   )
 }
+
+    
