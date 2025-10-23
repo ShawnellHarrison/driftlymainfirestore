@@ -14,7 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { transcribeAudio } from '@/ai/flows/transcribe-audio';
 import { categorizeWriting } from '@/ai/flows/categorize-writing';
 import { generateWritingContent } from '@/ai/flows/generate-writing-content';
-import { generateSocialPostQuest } from '@/ai/flows/generate-social-post-quest';
+import { generateSocialStrategyQuest } from '@/ai/flows/generate-social-strategy-quest';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatDistanceToNow } from 'date-fns';
 import Link from 'next/link';
@@ -213,29 +213,31 @@ function WritingPage() {
     const postIdea = `A social media post about my writing titled "${activeTitle}". Here's a snippet: ${activeContent.substring(0, 200)}`;
     
     setIsAiGenerating(true);
-    toast({ title: 'Generating Social Post...', description: 'The AI is drafting your content plan.' });
+    toast({ title: 'Generating Social Strategy...', description: 'The AI is drafting your content plan.' });
   
     try {
-      const socialPostResult = await generateSocialPostQuest({ postIdea });
+      const socialStrategyResult = await generateSocialStrategyQuest({ strategyIdea: postIdea });
       
+      const { campaignTitle, contentPillars, postIdeas, postingSchedule, hashtags } = socialStrategyResult;
+      const strategyDetails = `**Content Pillars:**\n* ${contentPillars.join('\n* ')}\n\n**Post Ideas:**\n* ${postIdeas.join('\n* ')}\n\n**Schedule:** ${postingSchedule}`;
+
       const newQuest: Omit<Quest, 'id'> = {
-        title: socialPostResult.title,
+        title: campaignTitle,
         type: 'daily',
-        xpReward: 25,
+        xpReward: 50,
         completed: false,
         userId: user.uid,
         category: 'social',
-        script: socialPostResult.script,
-        hashtags: socialPostResult.hashtags,
-        socialPlatform: socialPostResult.socialPlatform,
-        socialPostType: socialPostResult.socialPostType,
+        description: strategyDetails,
+        hashtags: hashtags,
+        socialPostType: 'story',
       };
   
       await addDocumentNonBlocking(questsCollectionRef, newQuest);
   
       toast({
-        title: '📱 Social Post Planned! 📱',
-        description: `"${socialPostResult.title}" is ready in your main quest list.`,
+        title: '📱 Social Strategy Planned! 📱',
+        description: `"${campaignTitle}" is ready in your main quest list.`,
       });
   
     } catch(e) {
