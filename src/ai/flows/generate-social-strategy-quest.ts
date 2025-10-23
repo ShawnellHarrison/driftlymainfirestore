@@ -11,7 +11,7 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const GenerateSocialStrategyQuestInputSchema = z.object({
-  strategyIdea: z.string().describe('A simple idea for a social media campaign or strategy.'),
+  strategyIdea: z.string().describe('A simple idea for a social media campaign or strategy, which may include a desired duration (e.g., "for 2 weeks").'),
 });
 export type GenerateSocialStrategyQuestInput = z.infer<
   typeof GenerateSocialStrategyQuestInputSchema
@@ -21,7 +21,7 @@ const GenerateSocialStrategyQuestOutputSchema = z.object({
   campaignTitle: z.string().describe('An engaging title for the social media campaign quest.'),
   contentPillars: z.array(z.string()).describe('A list of 3-5 core content pillars or themes for the strategy.'),
   postIdeas: z.array(z.string()).describe('A list of specific post ideas corresponding to the content pillars.'),
-  postingSchedule: z.string().describe('A suggested posting schedule (e.g., "Mon, Wed, Fri").'),
+  postingSchedule: z.string().describe('A suggested posting schedule (e.g., "Mon, Wed, Fri for 2 weeks").'),
   hashtags: z.array(z.string()).describe('A list of relevant, strategic hashtags for the overall campaign.'),
 });
 export type GenerateSocialStrategyQuestOutput = z.infer<
@@ -46,6 +46,7 @@ const prompt = ai.definePrompt({
   3.  Generate a list of specific post ideas that align with those pillars.
   4.  Suggest a simple posting schedule for the week.
   5.  Provide a list of strategic hashtags that can be used across the campaign.
+  6.  **Crucially, if the user specifies a duration (e.g., "for the next two weeks", "for 3 days"), adapt the number of post ideas and the posting schedule to match that timeframe.**
 
   Strategy Idea: {{{strategyIdea}}}
   `,
