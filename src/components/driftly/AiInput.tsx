@@ -1,13 +1,13 @@
 'use client';
 import { useState, useRef, useEffect } from 'react';
-import { Sparkles, Plus, Mic, Wand2, Loader2, X, Image as ImageIcon, Clapperboard } from 'lucide-react';
+import { Sparkles, Plus, Mic, Wand2, Loader2, X, Image as ImageIcon, Clapperboard, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { transcribeAudio } from '@/ai/flows/transcribe-audio';
 import { generateNewQuest, type GenerateNewQuestOutput } from '@/ai/flows/generate-new-quest';
-import { generateSocialPostQuest, type GenerateSocialPostQuestOutput } from '@/ai/flows/generate-social-post-quest';
+import { generateSocialStrategyQuest, type GenerateSocialStrategyQuestOutput } from '@/ai/flows/generate-social-strategy-quest';
 import { isFoodItem } from '@/ai/flows/is-food-item';
 import { categorizeQuest } from '@/ai/flows/categorize-quest';
 import { QuestCategory, QuestType } from '@/lib/types';
@@ -18,7 +18,7 @@ interface AiInputProps {
     audioDataUri?: string; 
     imageUrl?: string; 
     aiResult?: GenerateNewQuestOutput;
-    socialPostResult?: GenerateSocialPostQuestOutput;
+    socialStrategyResult?: GenerateSocialStrategyQuestOutput;
     typeOverride?: QuestType; 
     category?: QuestCategory; 
   }) => void;
@@ -136,23 +136,23 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
     }
   };
 
-  const handleSocialPostSubmit = async () => {
+  const handleSocialStrategySubmit = async () => {
     if (questIdea.trim() && !isProcessing && !isProcessingSimple && !isProcessingSocial) {
       setIsProcessingSocial(true);
       toast({
-        title: 'Planning Social Post...',
-        description: 'The AI is drafting your content plan!',
+        title: 'Planning Social Strategy...',
+        description: 'The AI is drafting your campaign plan!',
       });
       try {
-        const result = await generateSocialPostQuest({ postIdea: questIdea });
-        onCreateQuest(questIdea.trim(), { socialPostResult: result, category: 'social' });
+        const result = await generateSocialStrategyQuest({ strategyIdea: questIdea });
+        onCreateQuest(questIdea.trim(), { socialStrategyResult: result, category: 'social' });
         resetInput();
       } catch (error) {
-        console.error('Social Post Generation Error:', error);
+        console.error('Social Strategy Generation Error:', error);
         toast({
           variant: 'destructive',
           title: 'Generation Failed',
-          description: 'The AI failed to generate a social post. Please try again.',
+          description: 'The AI failed to generate a social strategy. Please try again.',
         });
       } finally {
         setIsProcessingSocial(false);
@@ -296,7 +296,7 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
               )}
             </Button>
              <Button 
-              onClick={handleSocialPostSubmit}
+              onClick={handleSocialStrategySubmit}
               size="sm"
               className="w-full bg-gradient-to-r from-pink-600/80 to-orange-600/80 text-white rounded-lg h-auto px-4 py-2 hover:from-pink-500 hover:to-orange-500 transition shrink-0 border border-pink-500/50"
               disabled={isProcessing || isProcessingSimple || isProcessingSocial || !questIdea.trim()}
@@ -305,8 +305,8 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
                 <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Planning...</>
               ) : (
                 <>
-                  <Clapperboard className="w-4 h-4 mr-2" />
-                  Social Post
+                  <Users className="w-4 h-4 mr-2" />
+                  Social Strategy
                 </>
               )}
             </Button>

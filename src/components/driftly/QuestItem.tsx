@@ -208,7 +208,7 @@ const ActionButtons = ({ quest, onEditDetails }: { quest: Quest; onEditDetails: 
             onClick={() => onEditDetails(quest)}
           >
             <MessageSquare className="w-3 h-3" />
-            Add details
+            View/Edit Details
           </Button>
       );
   }
@@ -226,36 +226,34 @@ const QuestDescription = ({ description, imageUrl }: { description?: string, ima
         </div>
       )}
       {description && (
-        description.includes('* ') ? (
-          <ul className="text-xs text-gray-500 list-disc pl-5 space-y-1 mt-1">
-            {description.split('\n').filter(line => line.trim() !== '').map((line, index) => (
-              <li key={index} className="text-gray-400">{line.replace('* ', '')}</li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-xs text-gray-400">{description}</p>
-        )
+        description.split('\n').filter(line => line.trim() !== '').map((line, index) => {
+            if (line.startsWith('* ')) {
+                return (
+                    <ul key={index} className="text-xs text-gray-500 list-disc pl-5 space-y-1 mt-1">
+                        <li className="text-gray-400">{line.replace('* ', '')}</li>
+                    </ul>
+                );
+            }
+            if (line.startsWith('**')) {
+                 return <h4 key={index} className="text-xs font-semibold text-gray-400 mt-2">{line.replace(/\*\*/g, '')}</h4>
+            }
+            return <p key={index} className="text-xs text-gray-400">{line}</p>
+        })
       )}
     </div>
   );
 };
 
 const SocialPostDetails = ({ quest }: { quest: Quest }) => {
-  if (!quest.script && (!quest.hashtags || quest.hashtags.length === 0)) {
+  if ((!quest.hashtags || quest.hashtags.length === 0)) {
     return null;
   }
 
   return (
     <div className="mt-3 pt-3 border-t border-gray-700 space-y-3">
-      {quest.script && (
-        <div>
-          <h4 className="text-xs font-semibold text-gray-400 mb-1 flex items-center gap-1.5"><Bot className="w-3 h-3" /> AI-Generated Script</h4>
-          <p className="text-xs text-gray-300 bg-gray-800/50 p-2 rounded-md whitespace-pre-wrap font-mono">{quest.script}</p>
-        </div>
-      )}
        {quest.hashtags && quest.hashtags.length > 0 && (
         <div>
-           <h4 className="text-xs font-semibold text-gray-400 mb-1 flex items-center gap-1.5"><Hash className="w-3 h-3" /> Suggested Hashtags</h4>
+           <h4 className="text-xs font-semibold text-gray-400 mb-1 flex items-center gap-1.5"><Hash className="w-3 h-3" /> Campaign Hashtags</h4>
            <div className="flex flex-wrap gap-1.5">
             {quest.hashtags.map(tag => (
               <span key={tag} className="text-xs bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded">#{tag}</span>
@@ -271,7 +269,7 @@ const SocialPostDetails = ({ quest }: { quest: Quest }) => {
 export default function QuestItem({ quest, onComplete, onEditDetails }: QuestItemProps) {
   const config = questTypeConfig[quest.type] || questTypeConfig.note;
   const isHealthQuest = quest.category === 'health';
-  const isSocialPost = quest.category === 'social' && quest.socialPlatform;
+  const isSocialQuest = quest.category === 'social';
   const isWritingQuest = quest.category === 'writing';
   
   let borderColor = config.color;
@@ -280,7 +278,7 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
   if (isHealthQuest) {
     borderColor = 'border-red-500';
     checkedColor = 'checked:bg-red-600';
-  } else if (isSocialPost) {
+  } else if (isSocialQuest) {
     borderColor = 'border-pink-500';
     checkedColor = 'checked:bg-pink-600';
   } else if (isWritingQuest) {
@@ -299,7 +297,7 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
       className={cn(
         "bg-gradient-to-r from-gray-800 to-gray-900 border-2 border-gray-700 rounded-xl p-4 transition group", 
         quest.completed ? "opacity-50" : "cursor-pointer " + config.hover,
-        isSocialPost && "from-pink-900/20 to-orange-900/20",
+        isSocialQuest && "from-pink-900/20 to-orange-900/20",
         isWritingQuest && "from-stone-900/20 to-gray-900/20"
       )}>
       <div className="flex items-start gap-3">
@@ -320,7 +318,7 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
             {quest.completed && <CheckCircle className="w-4 h-4 text-green-500" />}
             {quest.type === 'voice' && !quest.completed && <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full border border-green-500/30">Voice Quest</span>}
             {isHealthQuest && !quest.completed && <span className="text-xs bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full border border-red-500/30">Health</span>}
-            {isSocialPost && !quest.completed && <span className="text-xs bg-pink-500/20 text-pink-400 px-2 py-0.5 rounded-full border border-pink-500/30">Social Post</span>}
+            {isSocialQuest && !quest.completed && <span className="text-xs bg-pink-500/20 text-pink-400 px-2 py-0.5 rounded-full border border-pink-500/30">Social Strategy</span>}
             {isWritingQuest && !quest.completed && <span className="text-xs bg-stone-500/20 text-stone-400 px-2 py-0.5 rounded-full border border-stone-500/30 flex items-center gap-1"><PenSquare className="w-3 h-3"/> Writing</span>}
           </div>
           {!quest.completed && <QuestSpecificDetails quest={quest} />}
@@ -334,7 +332,7 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
       
       <div className="pl-8">
         <QuestDescription description={quest.description} imageUrl={quest.imageUrl} />
-        {isSocialPost && <SocialPostDetails quest={quest} />}
+        {isSocialQuest && <SocialPostDetails quest={quest} />}
       </div>
 
       {!quest.completed && (

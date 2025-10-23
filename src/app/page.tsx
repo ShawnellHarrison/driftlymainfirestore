@@ -38,7 +38,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { GenerateNewQuestOutput } from '@/ai/flows/generate-new-quest';
-import { GenerateSocialPostQuestOutput } from '@/ai/flows/generate-social-post-quest';
+import { GenerateSocialStrategyQuestOutput } from '@/ai/flows/generate-social-strategy-quest';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import TreatsDrawer from '@/components/driftly/TreatsDrawer';
@@ -150,36 +150,37 @@ function AIPlanner() {
       audioDataUri?: string;
       imageUrl?: string;
       aiResult?: GenerateNewQuestOutput;
-      socialPostResult?: GenerateSocialPostQuestOutput;
+      socialStrategyResult?: GenerateSocialStrategyQuestOutput;
       typeOverride?: QuestType;
       category?: QuestCategory;
     }
   ) => {
     if (!user || !questsCollectionRef) return;
   
-    const { audioDataUri, imageUrl, aiResult, socialPostResult, typeOverride, category } = options;
+    const { audioDataUri, imageUrl, aiResult, socialStrategyResult, typeOverride, category } = options;
   
     const deadline = isDateFilterActive ? format(selectedDate, 'yyyy-MM-dd') : (aiResult?.deadline ? format(parseISO(aiResult.deadline), 'yyyy-MM-dd') : undefined);
   
     let newQuest: Omit<Quest, 'id'>;
   
-    if (socialPostResult) {
+    if (socialStrategyResult) {
+      const { campaignTitle, contentPillars, postIdeas, postingSchedule, hashtags } = socialStrategyResult;
+      const strategyDetails = `**Content Pillars:**\n* ${contentPillars.join('\n* ')}\n\n**Post Ideas:**\n* ${postIdeas.join('\n* ')}\n\n**Schedule:** ${postingSchedule}`;
+      
       newQuest = {
-        title: socialPostResult.title,
+        title: campaignTitle,
         type: 'daily',
-        xpReward: 25, // Social posts are worth a bit more
+        xpReward: 50, // Strategies are worth more
         completed: false,
         userId: user.uid,
         category: 'social',
-        script: socialPostResult.script,
-        hashtags: socialPostResult.hashtags,
-        socialPlatform: socialPostResult.socialPlatform,
-        socialPostType: socialPostResult.socialPostType,
-        ...(deadline && { deadline }),
+        description: strategyDetails,
+        hashtags: hashtags,
+        socialPostType: 'story', // Using story as a general bucket for a campaign
       };
       toast({
-        title: '📱 Social Post Planned! 📱',
-        description: `"${socialPostResult.title}" is ready for creation.`,
+        title: '📱 Social Strategy Planned! 📱',
+        description: `"${campaignTitle}" is ready for execution.`,
       });
     } else if (aiResult) {
       const questDetails = `* ${aiResult.subtasks.join('\n* ')}`;
