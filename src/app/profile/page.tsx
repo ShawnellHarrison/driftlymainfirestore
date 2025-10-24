@@ -1,7 +1,6 @@
 "use client";
 import { useRouter } from 'next/navigation';
-import { getFunctions, httpsCallable } from "firebase/functions";
-import { useAuth, useUser } from "@/firebase";
+import { useAuth } from "@/firebase";
 import { Button } from "@/components/ui/button";
 import AuthGuard from "@/components/auth/AuthGuard";
 import Link from 'next/link';
@@ -13,19 +12,37 @@ function Profile() {
   const startCheckout = async () => {
     if (!auth?.currentUser) {
       console.error("User is not authenticated.");
+      // Maybe show a toast to the user.
       return;
     }
-    const functions = getFunctions();
-    const createCheckout = httpsCallable(functions, "createStripeCheckout");
+
     try {
-      // NOTE: This will fail until the 'createStripeCheckout' Firebase Function is deployed.
-      const { data }: any = await createCheckout({
-        origin: window.location.origin
+      const idToken = await auth.currentUser.getIdToken();
+
+      const response = await fetch('https://stripe-687803732573.us-central1.run.app/createStripeCheckout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
+        },
+        body: JSON.stringify({
+          // The origin is used by the backend to create success/cancel URLs
+          origin: window.location.origin
+        })
       });
-      window.location.href = data.url;
+
+      if (!response.ok) {
+        throw new Error(`Server responded with status: ${response.status}`);
+      }
+
+      const { url } = await response.json();
+      
+      // Redirect to Stripe Checkout
+      window.location.href = url;
+
     } catch (error) {
       console.error("Error creating Stripe checkout session:", error);
-      // You might want to show a toast message to the user here.
+      // You might want to show a more user-friendly error message here.
     }
   };
 
