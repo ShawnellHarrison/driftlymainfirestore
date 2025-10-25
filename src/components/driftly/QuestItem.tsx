@@ -2,7 +2,7 @@
 
 import {
   Calendar, MessageSquare, MoreHorizontal, Mic, ShoppingCart, type LucideIcon, CheckCircle,
-  Briefcase, Clock, User, MapPin, Repeat, Users, BookOpen, Target, Activity, Tag, Info, Hash, Play, Bot, PenSquare
+  Briefcase, Clock, User, MapPin, Repeat, Users, BookOpen, Target, Activity, Tag, Info, Hash, Play, Bot, PenSquare, Share2
 } from 'lucide-react';
 import type { Quest, QuestType } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,9 @@ import { motion } from 'framer-motion';
 import { format, parseISO } from 'date-fns';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
+import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { doc } from 'firebase/firestore';
 
 
 interface QuestItemProps {
@@ -119,7 +122,21 @@ const QuestSpecificDetails = ({ quest }: { quest: Quest }) => {
 
 const ActionButtons = ({ quest, onEditDetails }: { quest: Quest; onEditDetails: (quest: Quest) => void; }) => {
   const { toast } = useToast();
+  const { user } = useUser();
+  const firestore = useFirestore();
   const [isTranscribing, setIsTranscribing] = useState(false);
+
+  const handleShare = () => {
+    if (!user || !firestore) return;
+    const questDocRef = doc(firestore, 'users', user.uid, 'quests', quest.id);
+    updateDocumentNonBlocking(questDocRef, { shared: true });
+    const shareUrl = `${window.location.origin}/share/${quest.id}`;
+    navigator.clipboard.writeText(shareUrl);
+    toast({
+      title: "🔗 Link Copied!",
+      description: "Your shopping list is now public and the link is on your clipboard.",
+    });
+  };
 
   const handleTranscribe = async () => {
     if (quest.audioDataUri) {
@@ -196,10 +213,16 @@ const ActionButtons = ({ quest, onEditDetails }: { quest: Quest; onEditDetails: 
       );
     case 'shopping':
       return (
+        <>
         <Button className="flex items-center gap-1 text-xs bg-emerald-500/20 text-emerald-400 px-3 py-1.5 rounded-full hover:bg-emerald-500/30 transition border border-emerald-500/30 h-auto" onClick={() => onEditDetails(quest)}>
           <ShoppingCart className="w-3 h-3" />
-          Add to list
+          Edit list
         </Button>
+        <Button className="flex items-center gap-1 text-xs bg-sky-500/20 text-sky-400 px-3 py-1.5 rounded-full hover:bg-sky-500/30 transition border border-sky-500/30 h-auto" onClick={handleShare}>
+            <Share2 className="w-3 h-3" />
+            Share
+        </Button>
+        </>
       );
     default:
       return (
@@ -214,19 +237,19 @@ const ActionButtons = ({ quest, onEditDetails }: { quest: Quest; onEditDetails: 
   }
 };
 
-const QuestDescription = ({ description, imageUrl }: { description?: string, imageUrl?: string }) => {
-  const hasContent = description || imageUrl;
+const QuestDescription = ({ quest }: { quest: Quest }) => {
+  const hasContent = quest.description || quest.imageUrl || (quest.type === 'shopping' && quest.shoppingList && quest.shoppingList.length > 0);
   if (!hasContent) return null;
 
   return (
     <div className="mt-2 space-y-2">
-      {imageUrl && (
+      {quest.imageUrl && (
         <div className="relative w-full aspect-video rounded-md overflow-hidden">
-          <Image src={imageUrl} alt="Quest image" layout="fill" objectFit="cover" unoptimized/>
+          <Image src={quest.imageUrl} alt="Quest image" layout="fill" objectFit="cover" unoptimized/>
         </div>
       )}
-      {description && (
-        description.split('\n').filter(line => line.trim() !== '').map((line, index) => {
+      {quest.description && (
+        quest.description.split('\n').filter(line => line.trim() !== '').map((line, index) => {
             if (line.startsWith('* ')) {
                 return (
                     <ul key={index} className="text-xs text-gray-500 list-disc pl-5 space-y-1 mt-1">
@@ -239,6 +262,15 @@ const QuestDescription = ({ description, imageUrl }: { description?: string, ima
             }
             return <p key={index} className="text-xs text-gray-400">{line}</p>
         })
+      )}
+      {quest.type === 'shopping' && quest.shoppingList && quest.shoppingList.length > 0 && (
+         <ul className="text-sm text-gray-400 space-y-1 mt-1">
+            {quest.shoppingList.map((item, index) => (
+                <li key={index} className="flex items-center gap-2">
+                    <span className={cn(item.completed && "line-through text-gray-500")}>{item.name}</span>
+                </li>
+            ))}
+        </ul>
       )}
     </div>
   );
@@ -331,7 +363,7 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
       </div>
       
       <div className="pl-8">
-        <QuestDescription description={quest.description} imageUrl={quest.imageUrl} />
+        <QuestDescription quest={quest} />
         {isSocialQuest && <SocialPostDetails quest={quest} />}
       </div>
 

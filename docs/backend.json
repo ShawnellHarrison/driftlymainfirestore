@@ -70,6 +70,7 @@
         "xpReward": { "type": "number" },
         "deadline": { "type": "string", "format": "date-time" },
         "completed": { "type": "boolean" },
+        "shared": { "type": "boolean", "description": "Indicates if the quest is publicly shared." },
         "audioDataUri": { "type": "string" },
         "imageUrl": { "type": "string" },
         "category": { "type": "string", "enum": ["work", "writing", "social", "learning", "health", "personal", "other"] },
@@ -79,7 +80,17 @@
         "relatedContact": { "type": "string" },
         "location": { "type": "string" },
         "recurring": { "type": "string", "enum": ["daily", "weekly", "monthly"] },
-        "shoppingList": { "type": "array", "items": { "type": "string" } },
+        "shoppingList": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "completed": { "type": "boolean" }
+            },
+            "required": ["name", "completed"]
+          }
+        },
         "eventName": { "type": "string" },
         "eventDateTime": { "type": "string", "format": "date-time" },
         "peopleInvolved": { "type": "array", "items": { "type": "string" } },

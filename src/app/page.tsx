@@ -7,6 +7,7 @@ import {
   query,
   where,
   getDocs,
+  arrayUnion
 } from 'firebase/firestore';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import {
@@ -24,7 +25,7 @@ import AiSuggestion from '@/components/driftly/AiSuggestion';
 import QuestList from '@/components/driftly/QuestList';
 import XpGainToast from '@/components/driftly/XpGainToast';
 import ActiveMissions from '@/components/driftly/ActiveMissions';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, X } from 'lucide-react';
 import AuthGuard from '@/components/auth/AuthGuard';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -42,6 +43,8 @@ import { GenerateSocialStrategyQuestOutput } from '@/ai/flows/generate-social-st
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import TreatsDrawer from '@/components/driftly/TreatsDrawer';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 
 function AIPlanner() {
@@ -84,25 +87,59 @@ function AIPlanner() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [editingQuest, setEditingQuest] = useState<Quest | null>(null);
   const [questDetails, setQuestDetails] = useState('');
+  const [shoppingList, setShoppingList] = useState<{name: string, completed: boolean}[]>([]);
+  const [newShoppingItem, setNewShoppingItem] = useState('');
   const [showTreatsDrawer, setShowTreatsDrawer] = useState(false);
   const [isDateFilterActive, setIsDateFilterActive] = useState(false);
 
   const handleUpdateQuestDetails = () => {
     if (editingQuest && user) {
       const questDocRef = doc(firestore, 'users', user.uid, 'quests', editingQuest.id);
-      updateDocumentNonBlocking(questDocRef, { description: questDetails });
+      
+      const updatePayload: {description?: string; shoppingList?: {name: string, completed: boolean}[]} = {};
+
+      if (editingQuest.type === 'shopping') {
+        updatePayload.shoppingList = shoppingList;
+      } else {
+        updatePayload.description = questDetails;
+      }
+
+      updateDocumentNonBlocking(questDocRef, updatePayload);
       toast({
         title: 'Quest Updated',
         description: 'Your quest details have been saved.',
       });
       setEditingQuest(null);
       setQuestDetails('');
+      setShoppingList([]);
+      setNewShoppingItem('');
     }
   };
 
   const handleOpenEditDialog = (quest: Quest) => {
     setEditingQuest(quest);
-    setQuestDetails(quest.description || '');
+    if (quest.type === 'shopping') {
+        setShoppingList(quest.shoppingList || []);
+    } else {
+        setQuestDetails(quest.description || '');
+    }
+  };
+
+  const handleAddShoppingItem = () => {
+    if (newShoppingItem.trim()) {
+      setShoppingList([...shoppingList, { name: newShoppingItem.trim(), completed: false }]);
+      setNewShoppingItem('');
+    }
+  };
+
+  const handleToggleShoppingItem = (index: number) => {
+    const newList = [...shoppingList];
+    newList[index].completed = !newList[index].completed;
+    setShoppingList(newList);
+  };
+
+  const handleRemoveShoppingItem = (index: number) => {
+    setShoppingList(shoppingList.filter((_, i) => i !== index));
   };
 
 
@@ -208,6 +245,7 @@ function AIPlanner() {
         userId: user.uid,
         category: category || 'personal',
         description: '',
+        ...(typeOverride === 'shopping' && { shoppingList: [{name: questTitle, completed: false}] }),
         ...(audioDataUri && { audioDataUri }),
         ...(imageUrl && { imageUrl }),
         ...(deadline && { deadline }),
@@ -373,18 +411,53 @@ function AIPlanner() {
             <AlertDialogHeader>
               <AlertDialogTitle>Edit Quest Details</AlertDialogTitle>
               <AlertDialogDescription>
-                Add or modify the details for your quest. Use bullet points for sub-tasks (e.g., "* Task 1").
+                {editingQuest?.type === 'shopping' 
+                  ? "Manage your shopping list items."
+                  : "Add or modify the details for your quest. Use bullet points for sub-tasks (e.g., \"* Task 1\")."
+                }
               </AlertDialogDescription>
             </AlertDialogHeader>
             <div className="grid gap-2">
-              <Label htmlFor="quest-details">Details</Label>
-              <Textarea
-                id="quest-details"
-                value={questDetails}
-                onChange={(e) => setQuestDetails(e.target.value)}
-                placeholder="* Buy milk&#10;* Walk the dog"
-                rows={5}
-              />
+              {editingQuest?.type === 'shopping' ? (
+                <div className="space-y-3">
+                  <div className="flex gap-2">
+                    <Input 
+                      value={newShoppingItem}
+                      onChange={(e) => setNewShoppingItem(e.target.value)}
+                      placeholder="e.g., Milk"
+                      onKeyDown={(e) => e.key === 'Enter' && handleAddShoppingItem()}
+                    />
+                    <Button onClick={handleAddShoppingItem}>Add</Button>
+                  </div>
+                  <div className="max-h-64 overflow-y-auto space-y-2 pr-2">
+                  {shoppingList.map((item, index) => (
+                    <div key={index} className="flex items-center gap-2 bg-gray-800 p-2 rounded-md">
+                      <input 
+                        type="checkbox"
+                        checked={item.completed}
+                        onChange={() => handleToggleShoppingItem(index)}
+                        className="w-5 h-5 rounded border-2 bg-gray-900 form-checkbox border-emerald-500 checked:bg-emerald-600 focus:ring-0 focus:ring-offset-0"
+                      />
+                      <span className={`flex-1 ${item.completed ? 'line-through text-gray-500' : ''}`}>{item.name}</span>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 text-red-500" onClick={() => handleRemoveShoppingItem(index)}>
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ))}
+                  </div>
+                </div>
+              ) : (
+                <>
+                <Label htmlFor="quest-details">Details</Label>
+                <Textarea
+                  id="quest-details"
+                  value={questDetails}
+                  onChange={(e) => setQuestDetails(e.target.value)}
+                  placeholder="* Buy milk&#10;* Walk the dog"
+                  rows={5}
+                />
+                </>
+              )}
             </div>
             <AlertDialogFooter>
               <AlertDialogCancel onClick={() => setEditingQuest(null)}>Cancel</AlertDialogCancel>

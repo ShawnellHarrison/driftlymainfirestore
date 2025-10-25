@@ -47,6 +47,7 @@ export interface Quest {
   type: QuestType;
   xpReward: number;
   completed: boolean;
+  shared?: boolean;
   description?: string;
   deadline?: string;
   audioDataUri?: string;
@@ -61,7 +62,7 @@ export interface Quest {
   // Personal
   location?: string;
   recurring?: 'daily' | 'weekly' | 'monthly';
-  shoppingList?: string[];
+  shoppingList?: { name: string; completed: boolean }[];
   // Social
   eventName?: string;
   eventDateTime?: string;
