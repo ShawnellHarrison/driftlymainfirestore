@@ -196,7 +196,9 @@ function AIPlanner() {
   
     const { audioDataUri, imageUrl, aiResult, socialStrategyResult, typeOverride, category } = options;
   
-    const deadline = isDateFilterActive ? format(selectedDate, 'yyyy-MM-dd') : (aiResult?.deadline ? format(parseISO(aiResult.deadline), 'yyyy-MM-dd') : undefined);
+    const baseDate = aiResult?.deadline ? parseISO(aiResult.deadline) : selectedDate;
+    const scheduledFor = isDateFilterActive ? format(baseDate, 'yyyy-MM-dd') : undefined;
+
   
     let newQuest: Omit<Quest, 'id'>;
   
@@ -229,7 +231,7 @@ function AIPlanner() {
         completed: false,
         userId: user.uid,
         category: category || 'other',
-        ...(deadline && { deadline }),
+        scheduledFor: scheduledFor,
         ...(imageUrl && { imageUrl }),
       };
       toast({
@@ -245,10 +247,10 @@ function AIPlanner() {
         userId: user.uid,
         category: category || 'personal',
         description: '',
+        scheduledFor: scheduledFor,
         ...(typeOverride === 'shopping' && { shoppingList: [{name: questTitle, completed: false}] }),
         ...(audioDataUri && { audioDataUri }),
         ...(imageUrl && { imageUrl }),
-        ...(deadline && { deadline }),
       };
     }
   
@@ -303,24 +305,24 @@ function AIPlanner() {
 
   const filteredByDateQuests = isDateFilterActive
   ? combinedQuests.filter(q => {
-      if (!q.deadline) return false;
-      // The deadline is a string like 'YYYY-MM-DD'. We need to parse it as UTC.
-      // Appending 'T00:00:00' ensures it's parsed as local midnight,
-      // and adding the timezone offset manually counters `new Date()`'s local conversion.
-      const deadlineDate = new Date(q.deadline);
-      const userTimezoneOffset = deadlineDate.getTimezoneOffset() * 60000;
-      const correctedDate = new Date(deadlineDate.getTime() + userTimezoneOffset);
+      const dateToCompare = q.scheduledFor || q.deadline;
+      if (!dateToCompare) return false;
+      const questDate = new Date(dateToCompare);
+      const userTimezoneOffset = questDate.getTimezoneOffset() * 60000;
+      const correctedDate = new Date(questDate.getTime() + userTimezoneOffset);
       return safeIsSameDay(correctedDate, selectedDate);
     })
   : combinedQuests;
 
   const otherQuests = filteredByDateQuests.filter(q => q.type !== 'shopping');
+  
   const dateFilteredShoppingQuests = isDateFilterActive
     ? shoppingQuests?.filter(q => {
-      if (!q.deadline) return false;
-      const deadlineDate = new Date(q.deadline);
-      const userTimezoneOffset = deadlineDate.getTimezoneOffset() * 60000;
-      const correctedDate = new Date(deadlineDate.getTime() + userTimezoneOffset);
+      const dateToCompare = q.scheduledFor || q.deadline;
+      if (!dateToCompare) return false;
+      const questDate = new Date(dateToCompare);
+      const userTimezoneOffset = questDate.getTimezoneOffset() * 60000;
+      const correctedDate = new Date(questDate.getTime() + userTimezoneOffset);
       return safeIsSameDay(correctedDate, selectedDate);
       })
     : shoppingQuests;

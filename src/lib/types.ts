@@ -50,6 +50,7 @@ export interface Quest {
   shared?: boolean;
   description?: string;
   deadline?: string;
+  scheduledFor?: string;
   audioDataUri?: string;
   imageUrl?: string;
   category?: QuestCategory;

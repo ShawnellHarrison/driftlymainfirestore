@@ -69,6 +69,7 @@
         "type": { "type": "string", "enum": ["daily", "shopping", "note", "voice"] },
         "xpReward": { "type": "number" },
         "deadline": { "type": "string", "format": "date-time" },
+        "scheduledFor": { "type": "string", "format": "date-time", "description": "The specific date the user has scheduled to work on the quest." },
         "completed": { "type": "boolean" },
         "shared": { "type": "boolean", "description": "Indicates if the quest is publicly shared." },
         "audioDataUri": { "type": "string" },
