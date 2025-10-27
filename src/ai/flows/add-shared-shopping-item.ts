@@ -9,7 +9,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
 
 const AddSharedShoppingItemInputSchema = z.object({
@@ -56,7 +56,7 @@ const addSharedShoppingItemFlow = ai.defineFlow(
 
     // Atomically add a new item to the "shoppingList" array field.
     await questRef.update({
-      shoppingList: admin.firestore.FieldValue.arrayUnion({ name: itemName, completed: false })
+      shoppingList: FieldValue.arrayUnion({ name: itemName, completed: false })
     });
   }
 );
