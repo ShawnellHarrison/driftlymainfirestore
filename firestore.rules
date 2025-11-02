@@ -62,10 +62,10 @@ service cloud.firestore {
       function isExistingOwner(userId) {
           return isOwner(userId) && resource != null;
       }
-      allow get: if isOwner(userId);
+      allow get: if isOwner(userId) || (resource != null && resource.data.shared == true);
       allow list: if isOwner(userId);
       allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && resource.data.userId == userId;
+      allow update: if isOwner(userId);
       allow delete: if isExistingOwner(userId) && resource.data.userId == userId;
     }
 
