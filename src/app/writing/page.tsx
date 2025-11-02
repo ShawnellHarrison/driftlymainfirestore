@@ -8,7 +8,7 @@ import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarMenu, 
 import AuthGuard from '@/components/auth/AuthGuard';
 import { type Writing, WritingCategory, type Quest } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Book, Clapperboard, Lightbulb, Plus, Trash2, Home, Sparkles as AppSparkles, Mic, Loader2, Wand2, PenSquare, Share2 } from 'lucide-react';
+import { Book, Clapperboard, Lightbulb, Plus, Trash2, Home, Sparkles as AppSparkles, Mic, Loader2, Wand2, PenSquare, Share2, Save } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { transcribeAudio } from '@/ai/flows/transcribe-audio';
@@ -41,11 +41,11 @@ function WritingPage() {
   const [activeTitle, setActiveTitle] = useState('');
   const [isRecording, setIsRecording] = useState(false);
   const [isAiGenerating, setIsAiGenerating] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
 
   const mediaRecorderRef = React.useRef<MediaRecorder | null>(null);
   const audioChunksRef = React.useRef<Blob[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     const writingIdFromQuery = searchParams.get('id');
@@ -66,11 +66,23 @@ function WritingPage() {
     if (selectedWriting) {
       setActiveContent(selectedWriting.content);
       setActiveTitle(selectedWriting.title);
+      setIsDirty(false);
     } else {
       setActiveContent('');
       setActiveTitle('');
+      setIsDirty(false);
     }
   }, [selectedWriting]);
+
+  useEffect(() => {
+    if (selectedWriting) {
+        if (activeContent !== selectedWriting.content || activeTitle !== selectedWriting.title) {
+            setIsDirty(true);
+        } else {
+            setIsDirty(false);
+        }
+    }
+  }, [activeContent, activeTitle, selectedWriting]);
 
   const handleCreateNew = async (category: WritingCategory) => {
     if (!user || !writingsCollectionRef || !questsCollectionRef) return;
@@ -106,24 +118,13 @@ function WritingPage() {
     toast({ title: `${category} created!`, description: `A new project has been added.`});
   };
 
-  const triggerSave = () => {
-    if (!selectedWriting || !user) return;
-    if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
-    }
-    saveTimeoutRef.current = setTimeout(() => {
-        const docRef = doc(firestore, 'users', user.uid, 'writing', selectedWriting.id);
-        updateDocumentNonBlocking(docRef, { content: activeContent, title: activeTitle, createdAt: new Date().toISOString() });
-        toast({ title: 'Saved ✓', description: 'Your changes have been saved.'});
-    }, 1500); // Autosave after 1.5 seconds of inactivity
+  const handleSave = () => {
+    if (!selectedWriting || !user || !isDirty) return;
+    const docRef = doc(firestore, 'users', user.uid, 'writing', selectedWriting.id);
+    updateDocumentNonBlocking(docRef, { content: activeContent, title: activeTitle, createdAt: new Date().toISOString() });
+    setIsDirty(false);
+    toast({ title: 'Saved ✓', description: 'Your changes have been saved.'});
   };
-  
-  useEffect(() => {
-    if (selectedWriting && (activeContent !== selectedWriting.content || activeTitle !== selectedWriting.title)) {
-        triggerSave();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeContent, activeTitle]);
 
   const handleDelete = () => {
     if (!selectedWriting || !user) return;
@@ -340,6 +341,9 @@ function WritingPage() {
             {selectedWriting && (
               <>
                 <Button variant="ghost" size="icon" onClick={handleDelete}><Trash2 className="text-red-400"/></Button>
+                <Button onClick={handleSave} disabled={!isDirty} size="icon" variant="ghost">
+                    <Save className={isDirty ? "text-yellow-400" : ""} />
+                </Button>
               </>
             )}
             <Button
