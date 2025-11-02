@@ -53,26 +53,39 @@ const questTypeConfig: Record<QuestType, { icon: LucideIcon, color: string, chec
   }
 };
 
-const DetailChip = ({ icon: Icon, text, color }: { icon: LucideIcon, text: string, color?: string }) => {
+const DetailChip = ({ icon: Icon, text, color, onClick }: { icon: LucideIcon, text: string, color?: string, onClick?: () => void }) => {
   if (!text) return null;
+  
+  const chipClasses = cn("flex items-center gap-1.5 text-xs text-gray-400 bg-gray-700/50 px-2 py-1 rounded-full", color, onClick && "cursor-pointer hover:bg-gray-600/50 transition-colors");
+
+  if (onClick) {
+    return (
+        <button onClick={onClick} className={chipClasses}>
+            <Icon className="w-3 h-3" />
+            <span>{text}</span>
+        </button>
+    );
+  }
+
   return (
-    <div className={cn("flex items-center gap-1.5 text-xs text-gray-400 bg-gray-700/50 px-2 py-1 rounded-full", color)}>
+    <div className={chipClasses}>
       <Icon className="w-3 h-3" />
       <span>{text}</span>
     </div>
   );
 };
 
-const QuestSpecificDetails = ({ quest }: { quest: Quest }) => {
+
+const QuestSpecificDetails = ({ quest, onScheduleClick }: { quest: Quest; onScheduleClick: () => void; }) => {
   const details = [];
 
   const dateToParse = quest.scheduledFor || quest.deadline;
   if (dateToParse) {
     try {
       const formattedDate = format(parseISO(dateToParse), 'MMM d');
-      details.push(<DetailChip key="date" icon={Calendar} text={formattedDate} />);
+      details.push(<DetailChip key="date" icon={Calendar} text={formattedDate} onClick={onScheduleClick} color="text-indigo-400" />);
     } catch (e) {
-      details.push(<DetailChip key="date-raw" icon={Calendar} text={dateToParse} />);
+      details.push(<DetailChip key="date-raw" icon={Calendar} text={dateToParse} onClick={onScheduleClick} color="text-indigo-400" />);
     }
   }
 
@@ -369,7 +382,7 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
               {isSocialQuest && !quest.completed && <span className="text-xs bg-pink-500/20 text-pink-400 px-2 py-0.5 rounded-full border border-pink-500/30">Social Strategy</span>}
               {isWritingQuest && !quest.completed && <span className="text-xs bg-stone-500/20 text-stone-400 px-2 py-0.5 rounded-full border border-stone-500/30 flex items-center gap-1"><PenSquare className="w-3 h-3"/> Writing</span>}
             </div>
-            {!quest.completed && <QuestSpecificDetails quest={quest} />}
+            {!quest.completed && <QuestSpecificDetails quest={quest} onScheduleClick={() => setIsScheduling(true)} />}
           </div>
           {!quest.completed && (
             <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 transition text-gray-500 hover:text-gray-300 h-6 w-6">
