@@ -255,7 +255,7 @@ const QuestDescription = ({ quest }: { quest: Quest }) => {
     <div className="mt-2 space-y-2">
       {quest.imageUrl && (
         <div className="relative w-full aspect-video rounded-md overflow-hidden">
-          <Image src={quest.imageUrl} alt="Quest image" layout="fill" objectFit="cover" unoptimized/>
+          <Image src={quest.imageUrl} alt="Quest image" fill objectFit="cover" unoptimized/>
         </div>
       )}
       {quest.description && (

@@ -1,6 +1,6 @@
 'use client';
 import { useState, useRef, useEffect } from 'react';
-import { Sparkles, Plus, Mic, Wand2, Loader2, X, Image as ImageIcon, Clapperboard, Users } from 'lucide-react';
+import { Sparkles, Plus, Mic, Wand2, Loader2, X, Image as ImageIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -279,7 +279,7 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
         </div>
         
         {inputFocused && questIdea && (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="flex gap-2">
              <Button 
               onClick={handleAiSubmit}
               size="sm"
@@ -305,7 +305,7 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
                 <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Planning...</>
               ) : (
                 <>
-                  <Users className="w-4 h-4 mr-2" />
+                  <ImageIcon className="w-4 h-4 mr-2" />
                   Social Strategy
                 </>
               )}
