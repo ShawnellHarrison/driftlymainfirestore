@@ -36,12 +36,12 @@ const prompt = ai.definePrompt({
   prompt: `You are an expert at classifying tasks. Based on the quest title, determine the best category.
 
 The available categories are:
-- work: Tasks related to a job or profession.
-- writing: Tasks related to writing, such as a book, screenplay, or blog post.
-- social: Activities involving friends, family, or events.
+- work: Tasks related to a job or profession. (e.g., "Team meeting")
+- personal: Personal goals, hobbies, or routine tasks like errands. (e.g., "Clean kitchen")
+- writing: Tasks related to writing, such as a book, screenplay, or blog post. (e.g., "Finish chapter")
+- social: Activities involving friends, family, or events. (e.g., "Coffee with Sarah")
 - learning: Acquiring a new skill or knowledge.
 - health: Related to physical or mental well-being, like exercise or appointments.
-- personal: Personal goals, hobbies, or routine tasks like errands.
 - other: Anything that doesn't fit into the other categories.
 
 Quest Title: {{{title}}}

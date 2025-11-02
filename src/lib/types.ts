@@ -60,7 +60,7 @@ export interface Quest {
   priority?: 'low' | 'medium' | 'high';
   estimatedTime?: string;
   relatedContact?: string;
-  // Personal
+  // Personal (Home)
   location?: string;
   recurring?: 'daily' | 'weekly' | 'monthly';
   shoppingList?: { name: string; completed: boolean }[];

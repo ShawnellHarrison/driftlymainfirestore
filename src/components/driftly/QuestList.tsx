@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Briefcase, ChevronDown, ChevronRight, PenSquare, School, Heart, User, Sparkles, ShoppingCart, type LucideIcon, Calendar, Users } from 'lucide-react';
+import { Briefcase, ChevronDown, ChevronRight, PenSquare, School, Heart, User, Sparkles, ShoppingCart, type LucideIcon, Calendar, Users, Home } from 'lucide-react';
 import QuestItem from './QuestItem';
 import type { Quest, QuestCategory, QuestType } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -52,11 +52,12 @@ const iconMap: Record<QuestType | 'daily', { component: LucideIcon; color: strin
 const categoryFilters: { name: QuestCategory | 'all', icon: LucideIcon }[] = [
   { name: 'all', icon: Sparkles },
   { name: 'work', icon: Briefcase },
+  { name: 'personal', icon: Home },
   { name: 'writing', icon: PenSquare },
   { name: 'social', icon: Users },
   { name: 'learning', icon: School },
   { name: 'health', icon: Heart },
-  { name: 'personal', icon: User },
+  { name: 'other', icon: Sparkles },
 ];
 
 
@@ -127,7 +128,7 @@ export default function QuestList({ title, quests, allQuests, icon, onCompleteTa
               )}
             >
               <filter.icon className="w-4 h-4" />
-              <span className="capitalize">{filter.name}</span>
+              <span className="capitalize">{filter.name === 'personal' ? 'Home' : filter.name}</span>
             </Button>
           ))}
         </div>
