@@ -45,13 +45,17 @@ function WritingPage() {
   const mediaRecorderRef = React.useRef<MediaRecorder | null>(null);
   const audioChunksRef = React.useRef<Blob[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     const writingIdFromQuery = searchParams.get('id');
     if (writingIdFromQuery) {
       setSelectedWritingId(writingIdFromQuery);
+    } else if (!isLoading && writings && writings.length > 0) {
+      // If no ID in query, select the first one from the list
+      setSelectedWritingId(writings[0].id);
     }
-  }, [searchParams]);
+  }, [searchParams, writings, isLoading]);
 
   const selectedWriting = useMemo(() => {
     if (!selectedWritingId) return null;
@@ -68,15 +72,11 @@ function WritingPage() {
     }
   }, [selectedWriting]);
 
-  useEffect(() => {
-    const writingIdFromQuery = searchParams.get('id');
-    if (!isLoading && writings && writings.length > 0 && !selectedWritingId && !writingIdFromQuery) {
-      setSelectedWritingId(writings[0].id);
-    }
-  }, [isLoading, writings, selectedWritingId, searchParams]);
-
-  const handleCreateNew = async (category: WritingCategory, title: string, content = '') => {
+  const handleCreateNew = async (category: WritingCategory) => {
     if (!user || !writingsCollectionRef || !questsCollectionRef) return;
+
+    const title = `New ${category}`;
+    const content = '';
   
     const newWriting: Omit<Writing, 'id'> = {
       userId: user.uid,
@@ -88,7 +88,7 @@ function WritingPage() {
   
     const docRef = await addDocumentNonBlocking(writingsCollectionRef, newWriting);
   
-    if (docRef && docRef.id) {
+    if (docRef?.id) {
         setSelectedWritingId(docRef.id);
         
         const newQuest: Omit<Quest, 'id'> = {
@@ -103,22 +103,41 @@ function WritingPage() {
         addDocumentNonBlocking(questsCollectionRef, newQuest);
     }
     
-    toast({ title: `${category} created!`, description: `"${title}" has been added.`});
+    toast({ title: `${category} created!`, description: `A new project has been added.`});
   };
 
-  const handleSave = () => {
+  const triggerSave = () => {
     if (!selectedWriting || !user) return;
-    const docRef = doc(firestore, 'users', user.uid, 'writing', selectedWriting.id);
-    updateDocumentNonBlocking(docRef, { content: activeContent, title: activeTitle });
-    toast({ title: 'Saved!', description: 'Your changes have been saved.'});
+    if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+    }
+    saveTimeoutRef.current = setTimeout(() => {
+        const docRef = doc(firestore, 'users', user.uid, 'writing', selectedWriting.id);
+        updateDocumentNonBlocking(docRef, { content: activeContent, title: activeTitle, createdAt: new Date().toISOString() });
+        toast({ title: 'Saved ✓', description: 'Your changes have been saved.'});
+    }, 1500); // Autosave after 1.5 seconds of inactivity
   };
+  
+  useEffect(() => {
+    if (selectedWriting && (activeContent !== selectedWriting.content || activeTitle !== selectedWriting.title)) {
+        triggerSave();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeContent, activeTitle]);
 
   const handleDelete = () => {
     if (!selectedWriting || !user) return;
     const docRef = doc(firestore, 'users', user.uid, 'writing', selectedWriting.id);
     deleteDocumentNonBlocking(docRef);
     toast({ title: 'Deleted!', description: `"${selectedWriting.title}" has been deleted.`});
-    setSelectedWritingId(null);
+    // Move to the next available writing or clear selection
+    const currentIndex = writings?.findIndex(w => w.id === selectedWriting.id) ?? -1;
+    if (writings && writings.length > 1 && currentIndex !== -1) {
+        const nextIndex = currentIndex > 0 ? currentIndex - 1 : 1;
+        setSelectedWritingId(writings[nextIndex].id);
+    } else {
+        setSelectedWritingId(null);
+    }
   }
 
   const handleMicClick = async () => {
@@ -193,12 +212,12 @@ function WritingPage() {
       const result = await generateWritingContent({ prompt });
       
       const newContent = 
-        textarea.value.substring(0, selectionStart) + 
+        textarea.value.substring(0, selectionEnd) + 
+        (isTextSelected ? '' : '\n\n') + // Add space if continuing from end
         result.generatedContent + 
         textarea.value.substring(selectionEnd);
       setActiveContent(newContent);
       
-
     } catch(e) {
       console.error(e);
       toast({ variant: 'destructive', title: 'AI Error', description: 'Could not generate content.' });
@@ -259,7 +278,7 @@ function WritingPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
                 <PenSquare className="w-6 h-6 text-purple-400" />
-                <h2 className="text-lg font-bold text-white font-headline">Writing</h2>
+                <h2 className="text-lg font-bold text-white font-headline">Writing Projects</h2>
             </div>
             <SidebarTrigger />
           </div>
@@ -288,15 +307,15 @@ function WritingPage() {
         </SidebarContent>
         <SidebarFooter>
             <Button asChild variant="ghost"><Link href="/"><Home className="mr-2"/> Back to Quests</Link></Button>
-             <Select onValueChange={(value: WritingCategory) => handleCreateNew(value, `New ${value}`)}>
+             <Select onValueChange={(value: WritingCategory) => handleCreateNew(value)}>
                 <SelectTrigger className="w-full">
                     <Plus className="w-4 h-4 mr-2" />
-                    <span>New Entry</span>
+                    <span>New Project</span>
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="Chapter">Chapter</SelectItem>
-                    <SelectItem value="Screenplay">Screenplay</SelectItem>
-                    <SelectItem value="Idea">Idea</SelectItem>
+                    <SelectItem value="Chapter">New Chapter</SelectItem>
+                    <SelectItem value="Screenplay">New Screenplay</SelectItem>
+                    <SelectItem value="Idea">New Idea</SelectItem>
                 </SelectContent>
             </Select>
         </SidebarFooter>
@@ -304,23 +323,23 @@ function WritingPage() {
 
       <SidebarInset className="bg-gray-900 text-white">
         <header className="p-4 flex items-center justify-between border-b border-gray-700">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 flex-1 min-w-0">
             <SidebarTrigger className="md:hidden" />
             {selectedWriting ? (
                 <input 
                     type="text"
                     value={activeTitle}
                     onChange={(e) => setActiveTitle(e.target.value)}
-                    className="text-xl font-bold bg-transparent border-0 ring-0 focus:ring-0 focus:outline-none p-0"
-                    placeholder="Untitled"
+                    className="text-xl font-bold bg-transparent border-0 ring-0 focus:ring-0 focus:outline-none p-0 w-full truncate"
+                    placeholder="Untitled Project"
                 />
-            ) : <AppSparkles className="h-6 w-6 animate-spin text-purple-400" />}
+            ) : !isLoading && <span className="text-xl font-bold">Select or create a project</span>}
+             {isLoading && <AppSparkles className="h-6 w-6 animate-spin text-purple-400" />}
           </div>
           <div className="flex items-center gap-2">
             {selectedWriting && (
               <>
                 <Button variant="ghost" size="icon" onClick={handleDelete}><Trash2 className="text-red-400"/></Button>
-                <Button onClick={handleSave}>Save</Button>
               </>
             )}
             <Button
@@ -371,9 +390,9 @@ function WritingPage() {
           ) : !isLoading && writings?.length === 0 && (
             <div className="text-center h-full flex flex-col items-center justify-center">
                 <h3 className="text-2xl font-bold">Welcome to your Writing Space</h3>
-                <p className="text-gray-400 mt-2">Create a new Chapter, Screenplay or Idea to get started.</p>
-                <Button className="mt-4" onClick={() => handleCreateNew('Idea', 'My First Idea')}>
-                    <Plus className="mr-2"/> Create your first entry
+                <p className="text-gray-400 mt-2">Create a new project to get started.</p>
+                <Button className="mt-4" onClick={() => handleCreateNew('Idea')}>
+                    <Plus className="mr-2"/> Create your first project
                 </Button>
             </div>
           )}
