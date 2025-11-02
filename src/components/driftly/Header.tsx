@@ -19,14 +19,13 @@ interface HeaderProps {
   onDeleteAllQuests: () => void;
   onShowTreats: () => void;
   selectedDate: Date;
-  isDateFilterActive: boolean;
   onClearDateFilter: () => void;
 }
 
-export default function Header({ playerStats, showCalendar, onToggleCalendar, onDeleteAllQuests, onShowTreats, selectedDate, isDateFilterActive, onClearDateFilter }: HeaderProps) {
+export default function Header({ playerStats, showCalendar, onToggleCalendar, onDeleteAllQuests, onShowTreats, selectedDate, onClearDateFilter }: HeaderProps) {
   const dayName = format(selectedDate, 'EEEE');
   const formattedDate = format(selectedDate, 'MMMM d, yyyy');
-  const showClearButton = isDateFilterActive && !isToday(selectedDate);
+  const showClearButton = !isToday(selectedDate);
 
   return (
     <header className="bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 p-6 text-white relative overflow-hidden font-headline">
@@ -89,7 +88,7 @@ export default function Header({ playerStats, showCalendar, onToggleCalendar, on
               {showClearButton && (
                 <Button onClick={onClearDateFilter} variant="ghost" size="sm" className="h-auto px-2 py-1 text-xs bg-white/20 hover:bg-white/30 text-white rounded-md">
                   <X className="w-3 h-3 mr-1"/>
-                  Clear Filter
+                  Show Today
                 </Button>
               )}
             </div>

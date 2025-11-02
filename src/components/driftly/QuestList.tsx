@@ -10,10 +10,12 @@ import { Button } from '@/components/ui/button';
 interface QuestListProps {
   title: string;
   quests: Quest[];
+  allQuests: Quest[]; // All quests of this type, for the "Show All" view
   icon: QuestType | 'daily';
   onCompleteTask: (id: string) => void;
   onEditDetails: (quest: Quest) => void;
   allowFiltering?: boolean;
+  defaultExpanded?: boolean;
 }
 
 const iconMap: Record<QuestType | 'daily', { component: LucideIcon; color: string; bgColor: string; textColor: string; borderColor: string; }> = {
@@ -58,15 +60,18 @@ const categoryFilters: { name: QuestCategory | 'all', icon: LucideIcon }[] = [
 ];
 
 
-export default function QuestList({ title, quests, icon, onCompleteTask, onEditDetails, allowFiltering = false }: QuestListProps) {
-  const [isExpanded, setIsExpanded] = useState(true);
+export default function QuestList({ title, quests, allQuests, icon, onCompleteTask, onEditDetails, allowFiltering = false, defaultExpanded = true }: QuestListProps) {
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const [showCompleted, setShowCompleted] = useState(false);
   const [activeFilter, setActiveFilter] = useState<QuestCategory | 'all'>('all');
+  const [showAll, setShowAll] = useState(false);
   
   const config = iconMap[icon] || iconMap.daily;
   const IconComponent = config.component;
   
-  const filteredQuests = quests.filter(quest => {
+  const sourceQuests = showAll ? allQuests : quests;
+  
+  const filteredQuests = sourceQuests.filter(quest => {
     if (activeFilter === 'all') return true;
     return quest.category === activeFilter;
   });
@@ -84,7 +89,7 @@ export default function QuestList({ title, quests, icon, onCompleteTask, onEditD
         >
           {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
           <IconComponent className={cn("w-4 h-4", config.color)} />
-          <span>{title}</span>
+          <span>{showAll ? `All ${title}` : title}</span>
         </button>
         {uncompletedQuests.length > 0 && (
           <span className={cn("text-xs px-2 py-0.5 rounded-full border", config.bgColor, config.textColor, config.borderColor)}>
@@ -93,9 +98,22 @@ export default function QuestList({ title, quests, icon, onCompleteTask, onEditD
         )}
       </div>
 
-      {isExpanded && allowFiltering && (
+      {isExpanded && (
         <div className="flex items-center gap-1 overflow-x-auto pb-3 -mx-4 px-4">
-          {categoryFilters.map(filter => (
+          <Button 
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowAll(!showAll)}
+              className={cn(
+                "flex items-center gap-2 text-xs px-3 py-1.5 h-auto rounded-full transition",
+                showAll 
+                  ? "bg-purple-600 text-white" 
+                  : "bg-gray-700/50 text-gray-300 hover:bg-gray-600/50 hover:text-white"
+              )}
+            >
+              <span>{showAll ? 'Show Less' : 'Show All'}</span>
+            </Button>
+          {allowFiltering && categoryFilters.map(filter => (
             <Button 
               key={filter.name}
               variant="ghost"

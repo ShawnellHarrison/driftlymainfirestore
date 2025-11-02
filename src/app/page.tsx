@@ -15,7 +15,7 @@ import {
   deleteDocumentNonBlocking,
   updateDocumentNonBlocking,
 } from '@/firebase/non-blocking-updates';
-import { format, isSameDay, parseISO } from 'date-fns';
+import { format, isSameDay, parseISO, isAfter, startOfToday } from 'date-fns';
 
 import type { Quest, PlayerStats, Alert, QuestType, QuestCategory, Reward } from '@/lib/types';
 import Header from '@/components/driftly/Header';
@@ -90,7 +90,6 @@ function AIPlanner() {
   const [shoppingList, setShoppingList] = useState<{name: string, completed: boolean}[]>([]);
   const [newShoppingItem, setNewShoppingItem] = useState('');
   const [showTreatsDrawer, setShowTreatsDrawer] = useState(false);
-  const [isDateFilterActive, setIsDateFilterActive] = useState(false);
 
   const handleUpdateQuestDetails = () => {
     if (editingQuest && user) {
@@ -197,7 +196,7 @@ function AIPlanner() {
     const { audioDataUri, imageUrl, aiResult, socialStrategyResult, typeOverride, category } = options;
   
     const baseDate = aiResult?.deadline ? parseISO(aiResult.deadline) : selectedDate;
-    const scheduledFor = isDateFilterActive ? format(baseDate, 'yyyy-MM-dd') : undefined;
+    const scheduledFor = format(baseDate, 'yyyy-MM-dd');
 
   
     let newQuest: Omit<Quest, 'id'>;
@@ -236,7 +235,7 @@ function AIPlanner() {
       };
       toast({
         title: '✨ AI Quest Generated! ✨',
-        description: `"${aiResult.questName}" has been added to ${isDateFilterActive ? format(selectedDate, 'MMMM d') : 'your quests'}.`,
+        description: `"${aiResult.questName}" has been added to ${format(selectedDate, 'MMMM d')}.`,
       });
     } else {
       newQuest = {
@@ -260,12 +259,10 @@ function AIPlanner() {
   const handleDateSelect = (date: Date) => {
     setSelectedDate(date);
     setShowCalendar(false);
-    setIsDateFilterActive(true);
   };
 
   const clearDateFilter = () => {
     setSelectedDate(new Date());
-    setIsDateFilterActive(false);
   }
 
   const handleDeleteAllQuests = async () => {
@@ -303,29 +300,39 @@ function AIPlanner() {
     }
   };
 
-  const filteredByDateQuests = isDateFilterActive
-  ? combinedQuests.filter(q => {
-      const dateToCompare = q.scheduledFor || q.deadline;
-      if (!dateToCompare) return false;
-      const questDate = new Date(dateToCompare);
-      const userTimezoneOffset = questDate.getTimezoneOffset() * 60000;
-      const correctedDate = new Date(questDate.getTime() + userTimezoneOffset);
-      return safeIsSameDay(correctedDate, selectedDate);
-    })
-  : combinedQuests;
+  const getQuestDate = (quest: Quest): Date | null => {
+      const dateToParse = quest.scheduledFor || quest.deadline;
+      if (!dateToParse) return null;
+      try {
+        const questDate = parseISO(dateToParse);
+        // This corrects for timezone differences between server and client
+        const userTimezoneOffset = questDate.getTimezoneOffset() * 60000;
+        return new Date(questDate.getTime() + userTimezoneOffset);
+      } catch {
+        return null;
+      }
+  }
 
-  const otherQuests = filteredByDateQuests.filter(q => q.type !== 'shopping');
+  const questsForSelectedDate = combinedQuests.filter(q => {
+    const questDate = getQuestDate(q);
+    return questDate && safeIsSameDay(questDate, selectedDate);
+  });
   
-  const dateFilteredShoppingQuests = isDateFilterActive
-    ? shoppingQuests?.filter(q => {
-      const dateToCompare = q.scheduledFor || q.deadline;
-      if (!dateToCompare) return false;
-      const questDate = new Date(dateToCompare);
-      const userTimezoneOffset = questDate.getTimezoneOffset() * 60000;
-      const correctedDate = new Date(questDate.getTime() + userTimezoneOffset);
-      return safeIsSameDay(correctedDate, selectedDate);
-      })
-    : shoppingQuests;
+  const upcomingQuests = combinedQuests
+    .filter(q => {
+        const questDate = getQuestDate(q);
+        return questDate && isAfter(questDate, selectedDate);
+    })
+    .sort((a, b) => {
+        const dateA = getQuestDate(a);
+        const dateB = getQuestDate(b);
+        if (!dateA) return 1;
+        if (!dateB) return -1;
+        return dateA.getTime() - dateB.getTime();
+    });
+
+  const otherQuests = questsForSelectedDate.filter(q => q.type !== 'shopping');
+  const shoppingQuestsForSelectedDate = questsForSelectedDate.filter(q => q.type === 'shopping');
 
 
   return (
@@ -341,7 +348,6 @@ function AIPlanner() {
           onDeleteAllQuests={() => setShowDeleteConfirm(true)}
           onShowTreats={() => setShowTreatsDrawer(true)}
           selectedDate={selectedDate}
-          isDateFilterActive={isDateFilterActive}
           onClearDateFilter={clearDateFilter}
         />
         <ActiveMissions alerts={alerts || []} />
@@ -365,24 +371,34 @@ function AIPlanner() {
         
         {allQuests && allQuests.length > 0 && <AiSuggestion quests={allQuests} playerStats={playerStats} />}
 
-        <div className="p-4">
+        <div className="p-4 space-y-4">
           <QuestList 
-            title="All Quests"
+            title="Today's Quests"
             quests={otherQuests}
+            allQuests={allQuests.filter(q => q.type !== 'shopping')}
             icon="daily"
             onCompleteTask={handleCompleteTask}
             onEditDetails={handleOpenEditDialog}
             allowFiltering={true}
           />
-        </div>
         
-        <div className="px-4 pb-4">
           <QuestList 
-            title="Shopping Quest"
-            quests={dateFilteredShoppingQuests || []}
+            title="Shopping List"
+            quests={shoppingQuestsForSelectedDate}
+            allQuests={allQuests.filter(q => q.type === 'shopping')}
             icon="shopping"
             onCompleteTask={handleCompleteTask}
             onEditDetails={handleOpenEditDialog}
+          />
+
+          <QuestList 
+            title="Upcoming Preview"
+            quests={upcomingQuests.slice(0,2)}
+            allQuests={upcomingQuests}
+            icon="daily"
+            onCompleteTask={handleCompleteTask}
+            onEditDetails={handleOpenEditDialog}
+            defaultExpanded={false}
           />
         </div>
         
