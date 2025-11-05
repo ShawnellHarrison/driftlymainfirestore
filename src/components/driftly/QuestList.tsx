@@ -99,38 +99,29 @@ export default function QuestList({ title, quests, allQuests, icon, onCompleteTa
         )}
       </div>
 
-      {isExpanded && (
+      {isExpanded && allowFiltering && (
         <div className="flex items-center gap-1 overflow-x-auto pb-3 -mx-4 px-4">
-          <Button 
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowAll(!showAll)}
-              className={cn(
-                "flex items-center gap-2 text-xs px-3 py-1.5 h-auto rounded-full transition",
-                showAll 
-                  ? "bg-purple-600 text-white" 
-                  : "bg-gray-700/50 text-gray-300 hover:bg-gray-600/50 hover:text-white"
-              )}
-            >
-              <span>{showAll ? 'Show Less' : 'Show All'}</span>
-            </Button>
-          {allowFiltering && categoryFilters.map(filter => (
-            <Button 
-              key={filter.name}
-              variant="ghost"
-              size="sm"
-              onClick={() => setActiveFilter(filter.name)}
-              className={cn(
-                "flex items-center gap-2 text-xs px-3 py-1.5 h-auto rounded-full transition",
-                activeFilter === filter.name 
-                  ? "bg-purple-600 text-white" 
-                  : "bg-gray-700/50 text-gray-300 hover:bg-gray-600/50 hover:text-white"
-              )}
-            >
-              <filter.icon className="w-4 h-4" />
-              <span className="capitalize">{filter.name === 'personal' ? 'Home' : filter.name}</span>
-            </Button>
-          ))}
+          {categoryFilters.map(filter => {
+              if (filter.name === 'other') return null; // Don't show 'other' as a primary filter
+              return (
+                <Button 
+                  key={filter.name}
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setActiveFilter(filter.name)}
+                  className={cn(
+                    "flex-shrink-0 flex items-center gap-2 text-xs px-3 py-1.5 h-auto rounded-full transition",
+                    activeFilter === filter.name 
+                      ? "bg-purple-600 text-white" 
+                      : "bg-gray-700/50 text-gray-300 hover:bg-gray-600/50 hover:text-white"
+                  )}
+                >
+                  <filter.icon className="w-4 h-4" />
+                  <span className="capitalize">{filter.name === 'personal' ? 'Home' : filter.name}</span>
+                </Button>
+              )
+            }
+          )}
         </div>
       )}
       
@@ -165,10 +156,14 @@ export default function QuestList({ title, quests, allQuests, icon, onCompleteTa
             </div>
           )}
 
-          {uncompletedQuests.length === 0 && !showCompleted && (
-            <div className="text-center py-8 text-gray-500">
-              <p>No quests here!</p>
-              <p className="text-xs">Add a new quest above to get started.</p>
+          {uncompletedQuests.length === 0 && (
+             <div className="text-center py-8 text-gray-500">
+                <p>No {activeFilter !== 'all' ? activeFilter : ''} quests here!</p>
+                {activeFilter !== 'all' ? (
+                  <Button variant="link" size="sm" onClick={() => setActiveFilter('all')}>Show all</Button>
+                ) : (
+                  <p className="text-xs">Add a new quest above to get started.</p>
+                )}
             </div>
           )}
         </div>
@@ -176,3 +171,5 @@ export default function QuestList({ title, quests, allQuests, icon, onCompleteTa
     </div>
   );
 }
+
+    
