@@ -342,7 +342,7 @@ function WritingPage() {
               <>
                 <Button variant="ghost" size="icon" onClick={handleDelete}><Trash2 className="text-red-400"/></Button>
                 <Button onClick={handleSave} disabled={!isDirty} size="icon" variant="ghost">
-                    <Save className={isDirty ? "text-yellow-400" : ""} />
+                    <Save className={isDirty ? "text-yellow-400 animate-pulse" : ""} />
                 </Button>
               </>
             )}
@@ -421,3 +421,5 @@ export default function Writing() {
         </AuthGuard>
     )
 }
+
+    
