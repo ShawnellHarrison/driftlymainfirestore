@@ -7,7 +7,8 @@ import {
   query,
   where,
   getDocs,
-  arrayUnion
+  arrayUnion,
+  orderBy
 } from 'firebase/firestore';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import {
@@ -17,7 +18,7 @@ import {
 } from '@/firebase/non-blocking-updates';
 import { format, isSameDay, parseISO, isAfter, startOfToday } from 'date-fns';
 
-import type { Quest, PlayerStats, Alert, QuestType, QuestCategory, Reward } from '@/lib/types';
+import type { Quest, PlayerStats, Alert, QuestType, QuestCategory, Reward, Writing } from '@/lib/types';
 import Header from '@/components/driftly/Header';
 import QuestCalendar from '@/components/driftly/QuestCalendar';
 import AiInput from '@/components/driftly/AiInput';
@@ -70,7 +71,6 @@ function AIPlanner() {
 
   const questsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'quests') : null, [firestore, user]);
   const allQuestsQuery = useMemoFirebase(() => questsCollectionRef, [questsCollectionRef]);
-  const shoppingQuestsQuery = useMemoFirebase(() => questsCollectionRef ? query(questsCollectionRef, where('type', '==', 'shopping')) : null, [questsCollectionRef]);
   
   const alertsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'alerts') : null, [firestore, user]);
   const { data: alerts, isLoading: isAlertsLoading } = useCollection<Alert>(alertsCollectionRef);
@@ -78,8 +78,11 @@ function AIPlanner() {
   const rewardsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'rewards') : null, [firestore, user]);
   const { data: rewards, isLoading: isRewardsLoading } = useCollection<Reward>(rewardsCollectionRef);
 
+  const writingsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'writing') : null, [firestore, user]);
+  const writingsQuery = useMemoFirebase(() => writingsCollectionRef ? query(writingsCollectionRef, orderBy('createdAt', 'desc')) : null, [writingsCollectionRef]);
+  const { data: writings, isLoading: isWritingsLoading } = useCollection<Writing>(writingsQuery);
+
   const { data: allQuests, isLoading: isAllQuestsLoading } = useCollection<Quest>(allQuestsQuery);
-  const { data: shoppingQuests, isLoading: isShoppingQuestsLoading } = useCollection<Quest>(shoppingQuestsQuery);
   
   const [showCalendar, setShowCalendar] = useState(false);
   const [showXPGain, setShowXPGain] = useState<{show: boolean, xp: number}>({show: false, xp: 0});
@@ -279,7 +282,7 @@ function AIPlanner() {
     setShowDeleteConfirm(false);
   };
 
-  const isLoading = isPlayerStatsLoading || isAllQuestsLoading || isShoppingQuestsLoading || isAlertsLoading || isRewardsLoading;
+  const isLoading = isPlayerStatsLoading || isAllQuestsLoading || isAlertsLoading || isRewardsLoading || isWritingsLoading;
 
   if (isLoading || !playerStats) {
      return (
@@ -343,6 +346,7 @@ function AIPlanner() {
 
         <Header 
           playerStats={playerStats}
+          writings={writings || []}
           showCalendar={showCalendar}
           onToggleCalendar={() => setShowCalendar(prev => !prev)}
           onDeleteAllQuests={() => setShowDeleteConfirm(true)}

@@ -1,5 +1,5 @@
-import type { PlayerStats } from '@/lib/types';
-import { CalendarDays, MoreVertical, Trash2, Zap, Gift, X, User, PenSquare } from 'lucide-react';
+import type { PlayerStats, Writing } from '@/lib/types';
+import { CalendarDays, MoreVertical, Trash2, Zap, Gift, X, User, PenSquare, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import XpBar from './XpBar';
 import PlayerStatsGrid from './PlayerStats';
@@ -8,12 +8,16 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu"
 import { format, isToday } from 'date-fns';
 import Link from 'next/link';
+import { Book, Clapperboard, Lightbulb } from 'lucide-react';
 
 interface HeaderProps {
   playerStats: PlayerStats;
+  writings: Writing[];
   showCalendar: boolean;
   onToggleCalendar: () => void;
   onDeleteAllQuests: () => void;
@@ -22,10 +26,19 @@ interface HeaderProps {
   onClearDateFilter: () => void;
 }
 
-export default function Header({ playerStats, showCalendar, onToggleCalendar, onDeleteAllQuests, onShowTreats, selectedDate, onClearDateFilter }: HeaderProps) {
+const categoryIcons = {
+  Chapter: Book,
+  Screenplay: Clapperboard,
+  Idea: Lightbulb,
+};
+
+
+export default function Header({ playerStats, writings, showCalendar, onToggleCalendar, onDeleteAllQuests, onShowTreats, selectedDate, onClearDateFilter }: HeaderProps) {
   const dayName = format(selectedDate, 'EEEE');
   const formattedDate = format(selectedDate, 'MMMM d, yyyy');
   const showClearButton = !isToday(selectedDate);
+  const sortedWritings = [...writings].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
 
   return (
     <header className="bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 p-6 text-white relative overflow-hidden font-headline">
@@ -33,7 +46,7 @@ export default function Header({ playerStats, showCalendar, onToggleCalendar, on
       <div className="relative z-10">
         <div className="flex items-start justify-between mb-4">
           <div className="flex-1">
-            <div className="flex items-center gap-3 mb-2">
+            <div className="flex items-center gap-2 mb-2 flex-wrap">
               <div className="bg-yellow-400 text-gray-900 font-bold px-3 py-1 rounded-full text-sm flex items-center gap-1">
                 <Zap className="w-4 h-4" />
                 Level {playerStats.level}
@@ -54,11 +67,41 @@ export default function Header({ playerStats, showCalendar, onToggleCalendar, on
               >
                 <Gift className="w-5 h-5" />
               </Button>
-              <Button asChild size="icon" variant="ghost" className="bg-white/20 backdrop-blur-sm h-9 w-9 rounded-xl hover:bg-white/30 transition">
-                <Link href="/writing">
-                  <PenSquare className="w-5 h-5" />
-                </Link>
-              </Button>
+               <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="bg-white/20 backdrop-blur-sm h-9 px-3 rounded-xl hover:bg-white/30 transition">
+                    <PenSquare className="w-5 h-5 mr-2" />
+                    Writing
+                    {writings.length > 0 && <span className="ml-2 bg-purple-300/20 text-purple-200 text-xs w-5 h-5 flex items-center justify-center rounded-full">{writings.length}</span>}
+                     <ChevronDown className="w-4 h-4 ml-1" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="bg-gray-800 border-gray-700 text-white w-64">
+                    <DropdownMenuLabel>Writing Projects</DropdownMenuLabel>
+                    <DropdownMenuSeparator className="bg-gray-700"/>
+                    {sortedWritings.length > 0 ? (
+                      sortedWritings.slice(0, 20).map(writing => {
+                        const Icon = categoryIcons[writing.category] || PenSquare;
+                        return (
+                          <DropdownMenuItem key={writing.id} asChild className="focus:bg-gray-700 focus:text-white cursor-pointer">
+                              <Link href={`/writing?id=${writing.id}`} className="flex items-center justify-between">
+                                  <div className="flex items-center gap-2 truncate">
+                                    <Icon className="w-4 h-4 text-gray-400" />
+                                    <span className="truncate">{writing.title}</span>
+                                  </div>
+                              </Link>
+                          </DropdownMenuItem>
+                        )
+                      })
+                    ) : (
+                       <DropdownMenuItem disabled>No writing projects yet.</DropdownMenuItem>
+                    )}
+                     <DropdownMenuSeparator className="bg-gray-700"/>
+                      <DropdownMenuItem asChild className="focus:bg-gray-700 focus:text-white cursor-pointer">
+                        <Link href="/writing">Go to Writing Section</Link>
+                      </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
               <Button asChild size="icon" variant="ghost" className="bg-white/20 backdrop-blur-sm h-9 w-9 rounded-xl hover:bg-white/30 transition">
                 <Link href="/profile">
                   <User className="w-5 h-5" />
