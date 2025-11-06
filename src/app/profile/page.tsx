@@ -12,6 +12,9 @@ const stripePromise = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
   ? loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY)
   : null;
 
+// The URL for your backend function that creates a Stripe Checkout session.
+const createCheckoutUrl = process.env.NEXT_PUBLIC_STRIPE_CHECKOUT_URL;
+
 
 function Profile() {
   const auth = useAuth();
@@ -25,8 +28,8 @@ function Profile() {
       return;
     }
 
-    if (!stripePromise) {
-      console.error("Stripe is not configured. Add NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY to your .env file.");
+    if (!stripePromise || !createCheckoutUrl) {
+      console.error("Stripe is not configured. Add NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY and NEXT_PUBLIC_STRIPE_CHECKOUT_URL to your .env file.");
       // You can show a toast here to inform the user.
       return;
     }
@@ -37,7 +40,7 @@ function Profile() {
       const idToken = await auth.currentUser.getIdToken();
 
       // Call your backend to create the Checkout Session
-      const response = await fetch('https://stripe-687803732573.us-central1.run.app/createStripeCheckout', {
+      const response = await fetch(createCheckoutUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -88,13 +91,13 @@ function Profile() {
         <p className="mb-8 text-lg text-purple-300">Unlock premium features by upgrading your account.</p>
         
         <div className="space-y-4">
-          <Button onClick={startCheckout} disabled={isCheckingOut || !stripePromise} className="w-full bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 transition-colors">
+          <Button onClick={startCheckout} disabled={isCheckingOut || !stripePromise || !createCheckoutUrl} className="w-full bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 transition-colors">
             {isCheckingOut ? 'Processing...' : 'Upgrade to Driftly+'}
           </Button>
           <Button asChild variant="outline" className="w-full">
             <Link href="/">Back to Quests</Link>
           </Button>
-          {!stripePromise && <p className="text-xs text-red-400">Stripe integration is not configured.</p>}
+          {(!stripePromise || !createCheckoutUrl) && <p className="text-xs text-red-400">Stripe integration is not configured.</p>}
         </div>
       </div>
     </main>
