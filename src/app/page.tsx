@@ -447,9 +447,12 @@ function AIPlanner() {
         </div>
         
         <footer className="p-4 bg-gradient-to-r from-gray-900 to-gray-800 border-t border-gray-700">
-          <div className="flex items-center justify-center gap-2 text-sm text-gray-400">
-            <Sparkles className="w-4 h-4 text-purple-400" />
-            <span>AI Quest Master is watching</span>
+          <div className="flex flex-col items-center justify-center gap-2 text-sm text-gray-400">
+            <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-purple-400" />
+                <span>AI Quest Master is watching</span>
+            </div>
+            <p className="text-xs">&copy; {new Date().getFullYear()} Nuclear cat games. All rights reserved.</p>
           </div>
         </footer>
 
