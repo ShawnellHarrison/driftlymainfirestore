@@ -7,8 +7,6 @@ import { getAuth } from 'firebase-admin/auth';
 // Initialize Firebase Admin SDK
 // This must only run on the server.
 if (getApps().length === 0) {
-  // If you have the GOOGLE_APPLICATION_CREDENTIALS env var set,
-  // you can initialize without parameters.
   try {
      initializeApp({
         credential: cert(JSON.parse(process.env.GOOGLE_APPLICATION_CREDENTIALS!))
@@ -69,6 +67,7 @@ export async function POST(req: NextRequest) {
 
   } catch (error: any) {
     console.error('Error creating Stripe session:', error);
-    return NextResponse.json({ error: 'Error creating checkout session', details: error.message }, { status: 500 });
+    // Avoid sending detailed error messages in production
+    return NextResponse.json({ error: 'Error creating checkout session.' }, { status: 500 });
   }
 }
