@@ -108,7 +108,7 @@ function WritingPage() {
     }
 
     const title = `New ${category}`;
-    const content = '';
+    const content = category === 'Screenplay' ? 'SCENE HEADING\n\n' : '';
   
     const newWriting: Omit<Writing, 'id'> = {
       userId: user.uid,
@@ -287,6 +287,40 @@ function WritingPage() {
     }
   };
 
+  const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const textarea = e.target;
+    let value = textarea.value;
+    const selectionStart = textarea.selectionStart;
+
+    if (selectedWriting?.category === 'Screenplay' && e.nativeEvent instanceof InputEvent) {
+      const currentLineIndex = value.substring(0, selectionStart).split('\n').length - 1;
+      const lines = value.split('\n');
+      const currentLine = lines[currentLineIndex];
+
+      if (e.nativeEvent.data === '\n' && currentLineIndex > 0) { // Enter key pressed
+        const prevLine = lines[currentLineIndex - 1];
+        
+        // From Scene Heading -> Action
+        if (prevLine.startsWith('INT.') || prevLine.startsWith('EXT.')) {
+            value = lines.slice(0, currentLineIndex).join('\n') + '\n\n' + lines.slice(currentLineIndex).join('\n');
+            // This is a simplified way to move cursor. A real rich editor would be better.
+            setTimeout(() => { textarea.selectionStart = textarea.selectionEnd = selectionStart + 1; }, 0);
+        }
+        // From Character -> Dialogue
+        else if (prevLine.trim().length > 0 && prevLine.toUpperCase() === prevLine && !prevLine.includes('(')) {
+            value = lines.slice(0, currentLineIndex).join('\n') + '\n\t' + lines.slice(currentLineIndex).join('\n');
+            setTimeout(() => { textarea.selectionStart = textarea.selectionEnd = selectionStart + 2; }, 0);
+        }
+        // From Dialogue -> New Character
+         else if (prevLine.startsWith('\t')) {
+            value = lines.slice(0, currentLineIndex).join('\n') + '\n\n' + lines.slice(currentLineIndex).join('\n');
+            setTimeout(() => { textarea.selectionStart = textarea.selectionEnd = selectionStart + 2; }, 0);
+        }
+      }
+    }
+    setActiveContent(value);
+  }
+
   const writingsByCategory = (category: WritingCategory) => {
     return writings?.filter(w => w.category === category) || [];
   };
@@ -398,9 +432,9 @@ function WritingPage() {
                 <Textarea 
                   ref={textareaRef}
                   value={activeContent}
-                  onChange={(e) => setActiveContent(e.target.value)}
+                  onChange={handleContentChange}
                   placeholder={`Start writing your ${selectedWriting.category.toLowerCase()} here...`}
-                  className="flex-1 w-full bg-gray-800 border-gray-700 rounded-lg p-4 text-base resize-none focus-visible:ring-purple-500"
+                  className="flex-1 w-full bg-gray-800 border-gray-700 rounded-lg p-4 text-base resize-none focus-visible:ring-purple-500 font-code"
                 />
                 <div className="flex items-center justify-between mt-2 text-xs text-gray-500">
                   <span>
