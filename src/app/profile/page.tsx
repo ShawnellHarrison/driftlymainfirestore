@@ -6,6 +6,7 @@ import AuthGuard from "@/components/auth/AuthGuard";
 import Link from 'next/link';
 import { loadStripe, type Stripe } from '@stripe/stripe-js';
 import { useEffect, useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
 
 // Initialize Stripe outside of the component to avoid re-creating on every render.
 const stripePromise = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY 
@@ -13,24 +14,23 @@ const stripePromise = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
   : null;
 
 // The URL for your backend function that creates a Stripe Checkout session.
-const createCheckoutUrl = process.env.NEXT_PUBLIC_STRIPE_CHECKOUT_URL;
+const createCheckoutUrl = '/api/create-stripe-checkout';
 
 
 function Profile() {
   const auth = useAuth();
   const router = useRouter();
   const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const { toast } = useToast();
 
   const startCheckout = async () => {
     if (!auth?.currentUser) {
-      console.error("User is not authenticated.");
-      // Maybe show a toast to the user.
+      toast({ variant: 'destructive', title: 'Not signed in', description: 'You must be signed in to upgrade.' });
       return;
     }
 
-    if (!stripePromise || !createCheckoutUrl) {
-      console.error("Stripe is not configured. Add NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY and NEXT_PUBLIC_STRIPE_CHECKOUT_URL to your .env file.");
-      // You can show a toast here to inform the user.
+    if (!stripePromise) {
+      toast({ variant: 'destructive', title: 'Stripe Not Configured', description: 'The payment system is not available right now.' });
       return;
     }
     
@@ -53,7 +53,8 @@ function Profile() {
       });
 
       if (!response.ok) {
-        throw new Error(`Server responded with status: ${response.status}`);
+        const errorBody = await response.json();
+        throw new Error(errorBody.error || `Server responded with status: ${response.status}`);
       }
 
       // The backend should return a session ID
@@ -72,13 +73,11 @@ function Profile() {
       const { error } = await stripe.redirectToCheckout({ sessionId });
 
       if (error) {
-        console.error("Stripe redirectToCheckout error:", error.message);
-        // Handle error, e.g., show a toast to the user
+         toast({ variant: 'destructive', title: 'Stripe Error', description: error.message });
       }
 
-    } catch (error) {
-      console.error("Error creating Stripe checkout session:", error);
-      // You might want to show a more user-friendly error message here.
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Checkout Error', description: error.message || 'Could not start the checkout process.' });
     } finally {
       setIsCheckingOut(false);
     }
@@ -91,13 +90,13 @@ function Profile() {
         <p className="mb-8 text-lg text-purple-300">Unlock premium features by upgrading your account.</p>
         
         <div className="space-y-4">
-          <Button onClick={startCheckout} disabled={isCheckingOut || !stripePromise || !createCheckoutUrl} className="w-full bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 transition-colors">
+          <Button onClick={startCheckout} disabled={isCheckingOut || !stripePromise} className="w-full bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 transition-colors">
             {isCheckingOut ? 'Processing...' : 'Upgrade to Driftly+'}
           </Button>
           <Button asChild variant="outline" className="w-full">
             <Link href="/">Back to Quests</Link>
           </Button>
-          {(!stripePromise || !createCheckoutUrl) && <p className="text-xs text-red-400">Stripe integration is not configured.</p>}
+          {!stripePromise && <p className="text-xs text-red-400">Stripe integration is not configured.</p>}
         </div>
       </div>
     </main>
