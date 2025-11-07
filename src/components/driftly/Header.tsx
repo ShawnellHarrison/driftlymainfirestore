@@ -83,10 +83,6 @@ export default function Header({ playerStats, writings, showCalendar, onToggleCa
         </div>
 
         <div className="flex items-center gap-2 mb-4 overflow-x-auto pb-2 -mx-4 px-4">
-            <div className="bg-yellow-400 text-gray-900 font-bold px-3 py-1 rounded-full text-sm flex items-center gap-1 flex-shrink-0">
-                <Zap className="w-4 h-4" />
-                Level {playerStats.level}
-            </div>
              <Button 
                 size="icon"
                 variant="ghost"
@@ -105,11 +101,13 @@ export default function Header({ playerStats, writings, showCalendar, onToggleCa
               </Button>
                <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="bg-white/20 backdrop-blur-sm h-9 px-3 rounded-xl hover:bg-white/30 transition flex-shrink-0">
-                    <PenSquare className="w-5 h-5 mr-2" />
-                    Writing
-                    {writings.length > 0 && <span className="ml-2 bg-purple-300/20 text-purple-200 text-xs w-5 h-5 flex items-center justify-center rounded-full">{writings.length}</span>}
-                     <ChevronDown className="w-4 h-4 ml-1" />
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="bg-white/20 backdrop-blur-sm h-9 w-9 rounded-xl hover:bg-white/30 transition flex-shrink-0 relative"
+                  >
+                    <PenSquare className="w-5 h-5" />
+                     {writings.length > 0 && <span className="absolute -top-1 -right-1 bg-purple-400 text-white text-xs w-4 h-4 flex items-center justify-center rounded-full border-2 border-indigo-500">{writings.length}</span>}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="bg-gray-800 border-gray-700 text-white w-64">
@@ -141,7 +139,7 @@ export default function Header({ playerStats, writings, showCalendar, onToggleCa
         </div>
 
 
-        <XpBar xp={playerStats.xp} xpToNext={playerStats.xpToNext} />
+        <XpBar xp={playerStats.xp} xpToNext={playerStats.xpToNext} level={playerStats.level} />
         <PlayerStatsGrid stats={playerStats} />
       </div>
     </header>
