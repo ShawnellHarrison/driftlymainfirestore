@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useMemo, Suspense, useRef } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { collection, doc, query, orderBy } from 'firebase/firestore';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -8,7 +8,7 @@ import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarMenu, 
 import AuthGuard from '@/components/auth/AuthGuard';
 import { type Writing, WritingCategory, type Quest } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Book, Clapperboard, Lightbulb, Plus, Trash2, Home, Sparkles as AppSparkles, Mic, Loader2, Wand2, PenSquare, Share2, Save } from 'lucide-react';
+import { Book, Clapperboard, Lightbulb, Plus, Trash2, Home, Sparkles as AppSparkles, Mic, Loader2, Wand2, PenSquare, Share2, Save, Lock } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { transcribeAudio } from '@/ai/flows/transcribe-audio';
@@ -18,6 +18,17 @@ import { generateSocialStrategyQuest } from '@/ai/flows/generate-social-strategy
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatDistanceToNow } from 'date-fns';
 import Link from 'next/link';
+import { useSubscription } from '@/hooks/use-subscription';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 const categoryIcons: Record<WritingCategory, React.ElementType> = {
   Chapter: Book,
@@ -25,11 +36,15 @@ const categoryIcons: Record<WritingCategory, React.ElementType> = {
   Idea: Lightbulb,
 };
 
+const proCategories: WritingCategory[] = ['Chapter', 'Screenplay'];
+
 function WritingPage() {
   const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const { isPro } = useSubscription();
 
   const writingsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'writing') : null, [firestore, user]);
   const questsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'quests') : null, [firestore, user]);
@@ -42,6 +57,7 @@ function WritingPage() {
   const [isRecording, setIsRecording] = useState(false);
   const [isAiGenerating, setIsAiGenerating] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
+  const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
 
   const mediaRecorderRef = React.useRef<MediaRecorder | null>(null);
   const audioChunksRef = React.useRef<Blob[]>([]);
@@ -52,7 +68,6 @@ function WritingPage() {
     if (writingIdFromQuery) {
       setSelectedWritingId(writingIdFromQuery);
     } else if (!isLoading && writings && writings.length > 0) {
-      // If no ID in query, select the first one from the list
       setSelectedWritingId(writings[0].id);
     }
   }, [searchParams, writings, isLoading]);
@@ -86,6 +101,11 @@ function WritingPage() {
 
   const handleCreateNew = async (category: WritingCategory) => {
     if (!user || !writingsCollectionRef || !questsCollectionRef) return;
+    
+    if (proCategories.includes(category) && !isPro) {
+      setShowUpgradeDialog(true);
+      return;
+    }
 
     const title = `New ${category}`;
     const content = '';
@@ -131,7 +151,6 @@ function WritingPage() {
     const docRef = doc(firestore, 'users', user.uid, 'writing', selectedWriting.id);
     deleteDocumentNonBlocking(docRef);
     toast({ title: 'Deleted!', description: `"${selectedWriting.title}" has been deleted.`});
-    // Move to the next available writing or clear selection
     const currentIndex = writings?.findIndex(w => w.id === selectedWriting.id) ?? -1;
     if (writings && writings.length > 1 && currentIndex !== -1) {
         const nextIndex = currentIndex > 0 ? currentIndex - 1 : 1;
@@ -214,7 +233,7 @@ function WritingPage() {
       
       const newContent = 
         textarea.value.substring(0, selectionEnd) + 
-        (isTextSelected ? '' : '\n\n') + // Add space if continuing from end
+        (isTextSelected ? '' : '\n\n') +
         result.generatedContent + 
         textarea.value.substring(selectionEnd);
       setActiveContent(newContent);
@@ -273,136 +292,172 @@ function WritingPage() {
   };
 
   return (
-    <SidebarProvider>
-      <Sidebar side="left" className="border-r border-gray-700">
-        <SidebarHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-                <PenSquare className="w-6 h-6 text-purple-400" />
-                <h2 className="text-lg font-bold text-white font-headline">Writing Projects</h2>
-            </div>
-            <SidebarTrigger />
-          </div>
-        </SidebarHeader>
-        <SidebarContent className="p-2">
-          <SidebarMenu>
-            {(['Chapter', 'Screenplay', 'Idea'] as WritingCategory[]).map(category => (
-              <SidebarMenuItem key={category}>
-                <h3 className="text-sm font-semibold text-gray-400 px-2 mt-2 mb-1 flex items-center gap-2">
-                  {React.createElement(categoryIcons[category], { className: 'w-4 h-4' })}
-                  {category}s
-                </h3>
-                {writingsByCategory(category).map(writing => (
-                  <SidebarMenuButton 
-                    key={writing.id} 
-                    onClick={() => setSelectedWritingId(writing.id)}
-                    isActive={selectedWritingId === writing.id}
-                    className="justify-between"
-                  >
-                    <span className="truncate flex-1">{writing.title}</span>
-                  </SidebarMenuButton>
-                ))}
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarContent>
-        <SidebarFooter>
-            <Button asChild variant="ghost"><Link href="/"><Home className="mr-2"/> Back to Quests</Link></Button>
-             <Select onValueChange={(value: WritingCategory) => handleCreateNew(value)}>
-                <SelectTrigger className="w-full">
-                    <Plus className="w-4 h-4 mr-2" />
-                    <span>New Project</span>
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="Chapter">New Chapter</SelectItem>
-                    <SelectItem value="Screenplay">New Screenplay</SelectItem>
-                    <SelectItem value="Idea">New Idea</SelectItem>
-                </SelectContent>
-            </Select>
-        </SidebarFooter>
-      </Sidebar>
-
-      <SidebarInset className="bg-gray-900 text-white">
-        <header className="p-4 flex items-center justify-between border-b border-gray-700">
-          <div className="flex items-center gap-4 flex-1 min-w-0">
-            <SidebarTrigger className="md:hidden" />
-            {selectedWriting ? (
-                <input 
-                    type="text"
-                    value={activeTitle}
-                    onChange={(e) => setActiveTitle(e.target.value)}
-                    className="text-xl font-bold bg-transparent border-0 ring-0 focus:ring-0 focus:outline-none p-0 w-full truncate"
-                    placeholder="Untitled Project"
-                />
-            ) : !isLoading && <span className="text-xl font-bold">Select or create a project</span>}
-             {isLoading && <AppSparkles className="h-6 w-6 animate-spin text-purple-400" />}
-          </div>
-          <div className="flex items-center gap-2">
-            {selectedWriting && (
-              <>
-                <Button variant="ghost" size="icon" onClick={handleDelete}><Trash2 className="text-red-400"/></Button>
-                <Button onClick={handleSave} disabled={!isDirty} size="icon" variant="ghost">
-                    <Save className={isDirty ? "text-yellow-400 animate-pulse" : ""} />
-                </Button>
-              </>
-            )}
-            <Button
-                size="icon"
-                onClick={handleMicClick}
-                className={isRecording ? 'bg-red-500 animate-pulse' : ''}
-            >
-                <Mic />
-            </Button>
-          </div>
-        </header>
-
-        <main className="flex-1 overflow-y-auto p-6 relative">
-          {isLoading && !selectedWriting && (
-            <div className="flex items-center justify-center h-full">
-                <AppSparkles className="h-16 w-16 animate-spin text-purple-400" />
-            </div>
-          )}
-          {selectedWriting ? (
-            <div className="h-full flex flex-col">
-              <Textarea 
-                ref={textareaRef}
-                value={activeContent}
-                onChange={(e) => setActiveContent(e.target.value)}
-                placeholder={`Start writing your ${selectedWriting.category.toLowerCase()} here...`}
-                className="flex-1 w-full bg-gray-800 border-gray-700 rounded-lg p-4 text-base resize-none focus-visible:ring-purple-500"
-              />
-               <div className="flex items-center justify-between mt-2 text-xs text-gray-500">
-                <span>
-                    {`Last updated ${formatDistanceToNow(new Date(selectedWriting.createdAt), { addSuffix: true })}`}
-                </span>
-                {selectedWriting.audioDataUri && (
-                    <Button variant="link" size="sm" onClick={() => new Audio(selectedWriting.audioDataUri).play()}>Play Voice Note</Button>
-                )}
-               </div>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Button onClick={handleGenerateWithAi} disabled={isAiGenerating || !activeContent.trim()}>
-                    {isAiGenerating ? <Loader2 className="animate-spin mr-2"/> : <Wand2 className="mr-2"/>}
-                    Continue with AI
-                </Button>
-                 <Button onClick={handleGenerateSocialPost} variant="outline" disabled={isAiGenerating || !activeContent.trim()}>
-                    {isAiGenerating ? <Loader2 className="animate-spin mr-2"/> : <Share2 className="mr-2"/>}
-                    Create Social Post
-                </Button>
+    <>
+      <SidebarProvider>
+        <Sidebar side="left" className="border-r border-gray-700">
+          <SidebarHeader>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                  <PenSquare className="w-6 h-6 text-purple-400" />
+                  <h2 className="text-lg font-bold text-white font-headline">Writing Projects</h2>
               </div>
-              <p className="text-xs text-gray-500 mt-2">Tip: Highlight text and click "Continue with AI" to have it continue from your selection.</p>
+              <SidebarTrigger />
             </div>
-          ) : !isLoading && writings?.length === 0 && (
-            <div className="text-center h-full flex flex-col items-center justify-center">
-                <h3 className="text-2xl font-bold">Welcome to your Writing Space</h3>
-                <p className="text-gray-400 mt-2">Create a new project to get started.</p>
-                <Button className="mt-4" onClick={() => handleCreateNew('Idea')}>
-                    <Plus className="mr-2"/> Create your first project
-                </Button>
+          </SidebarHeader>
+          <SidebarContent className="p-2">
+            <SidebarMenu>
+              {(['Idea', 'Chapter', 'Screenplay'] as WritingCategory[]).map(category => (
+                <SidebarMenuItem key={category}>
+                  <h3 className="text-sm font-semibold text-gray-400 px-2 mt-2 mb-1 flex items-center gap-2">
+                    {React.createElement(categoryIcons[category], { className: 'w-4 h-4' })}
+                    {category}s
+                    {proCategories.includes(category) && <span className="text-xs bg-yellow-500/20 text-yellow-400 px-1.5 py-0.5 rounded-full border border-yellow-500/30">PRO</span>}
+                  </h3>
+                  {writingsByCategory(category).map(writing => (
+                    <SidebarMenuButton 
+                      key={writing.id} 
+                      onClick={() => setSelectedWritingId(writing.id)}
+                      isActive={selectedWritingId === writing.id}
+                      className="justify-between"
+                    >
+                      <span className="truncate flex-1">{writing.title}</span>
+                    </SidebarMenuButton>
+                  ))}
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarContent>
+          <SidebarFooter>
+              <Button asChild variant="ghost"><Link href="/"><Home className="mr-2"/> Back to Quests</Link></Button>
+              <Select onValueChange={(value: WritingCategory) => handleCreateNew(value)}>
+                  <SelectTrigger className="w-full">
+                      <Plus className="w-4 h-4 mr-2" />
+                      <span>New Project</span>
+                  </SelectTrigger>
+                  <SelectContent>
+                      <SelectItem value="Idea">New Idea</SelectItem>
+                      <SelectItem value="Chapter" disabled={!isPro}>
+                        <div className="flex items-center justify-between w-full">
+                          <span>New Chapter</span>
+                          {!isPro && <Lock className="w-4 h-4 ml-2 text-yellow-500" />}
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="Screenplay" disabled={!isPro}>
+                        <div className="flex items-center justify-between w-full">
+                          <span>New Screenplay</span>
+                          {!isPro && <Lock className="w-4 h-4 ml-2 text-yellow-500" />}
+                        </div>
+                      </SelectItem>
+                  </SelectContent>
+              </Select>
+          </SidebarFooter>
+        </Sidebar>
+
+        <SidebarInset className="bg-gray-900 text-white">
+          <header className="p-4 flex items-center justify-between border-b border-gray-700">
+            <div className="flex items-center gap-4 flex-1 min-w-0">
+              <SidebarTrigger className="md:hidden" />
+              {selectedWriting ? (
+                  <input 
+                      type="text"
+                      value={activeTitle}
+                      onChange={(e) => setActiveTitle(e.target.value)}
+                      className="text-xl font-bold bg-transparent border-0 ring-0 focus:ring-0 focus:outline-none p-0 w-full truncate"
+                      placeholder="Untitled Project"
+                  />
+              ) : !isLoading && <span className="text-xl font-bold">Select or create a project</span>}
+              {isLoading && <AppSparkles className="h-6 w-6 animate-spin text-purple-400" />}
             </div>
-          )}
-        </main>
-      </SidebarInset>
-    </SidebarProvider>
+            <div className="flex items-center gap-2">
+              {selectedWriting && (
+                <>
+                  <Button variant="ghost" size="icon" onClick={handleDelete}><Trash2 className="text-red-400"/></Button>
+                  <Button onClick={handleSave} disabled={!isDirty} size="icon" variant="ghost">
+                      <Save className={isDirty ? "text-yellow-400 animate-pulse" : ""} />
+                  </Button>
+                </>
+              )}
+              <Button
+                  size="icon"
+                  onClick={handleMicClick}
+                  className={isRecording ? 'bg-red-500 animate-pulse' : ''}
+              >
+                  <Mic />
+              </Button>
+            </div>
+          </header>
+
+          <main className="flex-1 overflow-y-auto p-6 relative">
+            {isLoading && !selectedWriting && (
+              <div className="flex items-center justify-center h-full">
+                  <AppSparkles className="h-16 w-16 animate-spin text-purple-400" />
+              </div>
+            )}
+            {selectedWriting ? (
+              <div className="h-full flex flex-col">
+                <Textarea 
+                  ref={textareaRef}
+                  value={activeContent}
+                  onChange={(e) => setActiveContent(e.target.value)}
+                  placeholder={`Start writing your ${selectedWriting.category.toLowerCase()} here...`}
+                  className="flex-1 w-full bg-gray-800 border-gray-700 rounded-lg p-4 text-base resize-none focus-visible:ring-purple-500"
+                />
+                <div className="flex items-center justify-between mt-2 text-xs text-gray-500">
+                  <span>
+                      {`Last updated ${formatDistanceToNow(new Date(selectedWriting.createdAt), { addSuffix: true })}`}
+                  </span>
+                  {selectedWriting.audioDataUri && (
+                      <Button variant="link" size="sm" onClick={() => new Audio(selectedWriting.audioDataUri).play()}>Play Voice Note</Button>
+                  )}
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Button onClick={handleGenerateWithAi} disabled={isAiGenerating || !activeContent.trim()}>
+                      {isAiGenerating ? <Loader2 className="animate-spin mr-2"/> : <Wand2 className="mr-2"/>}
+                      Continue with AI
+                  </Button>
+                  <Button onClick={handleGenerateSocialPost} variant="outline" disabled={isAiGenerating || !activeContent.trim()}>
+                      {isAiGenerating ? <Loader2 className="animate-spin mr-2"/> : <Share2 className="mr-2"/>}
+                      Create Social Post
+                  </Button>
+                </div>
+                <p className="text-xs text-gray-500 mt-2">Tip: Highlight text and click "Continue with AI" to have it continue from your selection.</p>
+              </div>
+            ) : !isLoading && writings?.length === 0 && (
+              <div className="text-center h-full flex flex-col items-center justify-center">
+                  <h3 className="text-2xl font-bold">Welcome to your Writing Space</h3>
+                  <p className="text-gray-400 mt-2">Create a new project to get started.</p>
+                  <Button className="mt-4" onClick={() => handleCreateNew('Idea')}>
+                      <Plus className="mr-2"/> Create your first project
+                  </Button>
+              </div>
+            )}
+          </main>
+        </SidebarInset>
+      </SidebarProvider>
+
+      <AlertDialog open={showUpgradeDialog} onOpenChange={setShowUpgradeDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>✨ Upgrade to Driftly Pro</AlertDialogTitle>
+            <AlertDialogDescription>
+              Unlock premium templates like Chapter and Screenplay to supercharge your writing projects.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="text-sm text-muted-foreground">
+            <p className="font-bold mb-2">Premium includes:</p>
+            <ul className="list-disc pl-5 space-y-1">
+                <li>Chapter and Screenplay templates</li>
+                <li>Advanced AI writing tools</li>
+                <li>Priority support</li>
+            </ul>
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Maybe Later</AlertDialogCancel>
+            <AlertDialogAction onClick={() => router.push('/profile')}>Upgrade Now</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 
@@ -421,5 +476,3 @@ export default function Writing() {
         </AuthGuard>
     )
 }
-
-    
