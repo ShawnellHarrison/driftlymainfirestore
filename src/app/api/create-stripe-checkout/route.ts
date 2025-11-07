@@ -54,11 +54,9 @@ export async function POST(req: NextRequest) {
       mode: 'subscription',
       success_url: `${origin}/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/cancel`,
-      // Pass the Firebase UID to the session so you can associate the Stripe customer with the Firebase user
-      metadata: {
-        firebaseUID: uid,
-      },
-       client_reference_id: uid, // Associate the session with the user
+      // Associate the checkout session with the Firebase user UID.
+      // This is used in the webhook to identify the user.
+      client_reference_id: uid, 
     });
 
     return NextResponse.json({ sessionId: session.id });
