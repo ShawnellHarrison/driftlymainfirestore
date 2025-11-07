@@ -30,7 +30,13 @@ const prompt = ai.definePrompt({
   name: 'isFoodItemPrompt',
   input: {schema: IsFoodItemInputSchema},
   output: {schema: IsFoodItemOutputSchema},
-  prompt: `You are an expert at classifying text. Determine if the following text is a food item, ingredient, or beverage.
+  prompt: `You are an expert at classifying text. Your task is to determine if the given text refers to a food item, ingredient, or beverage with the intent to purchase it.
+
+Analyze the text for shopping intent. Look for action verbs like "buy," "get," "pick up," or "need."
+
+- If the text is "buy milk", "get eggs", or "need bread", you should classify it as a food item.
+- If the text is "I love milk" or "coffee with milk", this is a statement, not a shopping item. Do not classify it as a food item.
+- If the text is ambiguous but is a food, like just "milk", classify it as a food item and let the user decide.
 
 Text: {{{text}}}
 `,

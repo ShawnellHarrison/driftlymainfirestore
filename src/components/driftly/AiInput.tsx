@@ -81,7 +81,7 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
         const foodCheck = await isFoodItem({ text: questText });
         if (foodCheck.isFood) {
           toast({
-            title: 'Grocery Item Detected',
+            title: 'Shopping Item Detected',
             description: `Do you want to add "${questText}" to your shopping list?`,
             action: (
               <Button size="sm" onClick={() => {
