@@ -42,8 +42,6 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Unauthorized: Invalid token' }, { status: 401 });
     }
 
-    const { origin: clientOrigin } = await req.json();
-
     // Create a Checkout Session
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
@@ -54,8 +52,8 @@ export async function POST(req: NextRequest) {
         },
       ],
       mode: 'subscription',
-      success_url: `${clientOrigin}/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${clientOrigin}/cancel`,
+      success_url: `${origin}/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/cancel`,
       // Pass the Firebase UID to the session so you can associate the Stripe customer with the Firebase user
       metadata: {
         firebaseUID: uid,
