@@ -14,6 +14,7 @@ interface QuestListProps {
   icon: QuestType | 'daily';
   onCompleteTask: (id: string) => void;
   onEditDetails: (quest: Quest) => void;
+  onTagClick: (tag: string) => void;
   allowFiltering?: boolean;
   defaultExpanded?: boolean;
 }
@@ -61,7 +62,7 @@ const categoryFilters: { name: QuestCategory | 'all', icon: LucideIcon }[] = [
 ];
 
 
-export default function QuestList({ title, quests, allQuests, icon, onCompleteTask, onEditDetails, allowFiltering = false, defaultExpanded = true }: QuestListProps) {
+export default function QuestList({ title, quests, allQuests, icon, onCompleteTask, onEditDetails, onTagClick, allowFiltering = false, defaultExpanded = true }: QuestListProps) {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const [showCompleted, setShowCompleted] = useState(false);
   const [activeFilter, setActiveFilter] = useState<QuestCategory | 'all'>('all');
@@ -129,7 +130,7 @@ export default function QuestList({ title, quests, allQuests, icon, onCompleteTa
         <div className="space-y-3">
           <AnimatePresence>
             {uncompletedQuests.map(quest => (
-              <QuestItem key={quest.id} quest={quest} onComplete={() => onCompleteTask(quest.id)} onEditDetails={onEditDetails} />
+              <QuestItem key={quest.id} quest={quest} onComplete={() => onCompleteTask(quest.id)} onEditDetails={onEditDetails} onTagClick={onTagClick} />
             ))}
           </AnimatePresence>
           
@@ -150,7 +151,7 @@ export default function QuestList({ title, quests, allQuests, icon, onCompleteTa
             <div className="space-y-3 pt-2">
               <AnimatePresence>
                 {completedQuests.map(quest => (
-                  <QuestItem key={quest.id} quest={quest} onComplete={() => {}} onEditDetails={onEditDetails} />
+                  <QuestItem key={quest.id} quest={quest} onComplete={() => {}} onEditDetails={onEditDetails} onTagClick={onTagClick} />
                 ))}
               </AnimatePresence>
             </div>
@@ -171,5 +172,3 @@ export default function QuestList({ title, quests, allQuests, icon, onCompleteTa
     </div>
   );
 }
-
-    

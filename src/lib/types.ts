@@ -55,6 +55,7 @@ export interface Quest {
   imageUrl?: string;
   category?: QuestCategory;
   writingId?: string;
+  tags?: string[];
   // Work
   projectName?: string;
   priority?: 'low' | 'medium' | 'high';

@@ -26,7 +26,7 @@ import AiSuggestion from '@/components/driftly/AiSuggestion';
 import QuestList from '@/components/driftly/QuestList';
 import XpGainToast from '@/components/driftly/XpGainToast';
 import ActiveMissions from '@/components/driftly/ActiveMissions';
-import { Sparkles, X } from 'lucide-react';
+import { Sparkles, X, Tag as TagIcon } from 'lucide-react';
 import AuthGuard from '@/components/auth/AuthGuard';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -92,13 +92,18 @@ function AIPlanner() {
   const [questDetails, setQuestDetails] = useState('');
   const [shoppingList, setShoppingList] = useState<{name: string, completed: boolean}[]>([]);
   const [newShoppingItem, setNewShoppingItem] = useState('');
+  const [questTags, setQuestTags] = useState<string[]>([]);
+  const [newTag, setNewTag] = useState('');
   const [showTreatsDrawer, setShowTreatsDrawer] = useState(false);
+  const [activeTag, setActiveTag] = useState<string | null>(null);
+
 
   const handleUpdateQuestDetails = () => {
     if (editingQuest && user) {
       const questDocRef = doc(firestore, 'users', user.uid, 'quests', editingQuest.id);
       
-      const updatePayload: {description?: string; shoppingList?: {name: string, completed: boolean}[]} = {};
+      const updatePayload: {description?: string; shoppingList?: {name: string, completed: boolean}[], tags?: string[]} = {};
+      updatePayload.tags = questTags;
 
       if (editingQuest.type === 'shopping') {
         updatePayload.shoppingList = shoppingList;
@@ -115,6 +120,8 @@ function AIPlanner() {
       setQuestDetails('');
       setShoppingList([]);
       setNewShoppingItem('');
+      setQuestTags([]);
+      setNewTag('');
     }
   };
 
@@ -125,6 +132,7 @@ function AIPlanner() {
     } else {
         setQuestDetails(quest.description || '');
     }
+    setQuestTags(quest.tags || []);
   };
 
   const handleAddShoppingItem = () => {
@@ -142,6 +150,17 @@ function AIPlanner() {
 
   const handleRemoveShoppingItem = (index: number) => {
     setShoppingList(shoppingList.filter((_, i) => i !== index));
+  };
+  
+  const handleAddTag = () => {
+    if (newTag.trim() && !questTags.includes(newTag.trim())) {
+      setQuestTags([...questTags, newTag.trim()]);
+      setNewTag('');
+    }
+  };
+
+  const handleRemoveTag = (tagToRemove: string) => {
+    setQuestTags(questTags.filter(tag => tag !== tagToRemove));
   };
 
 
@@ -315,13 +334,17 @@ function AIPlanner() {
         return null;
       }
   }
+  
+  const questsFilteredByTag = activeTag
+    ? combinedQuests.filter(q => q.tags?.includes(activeTag))
+    : combinedQuests;
 
-  const questsForSelectedDate = combinedQuests.filter(q => {
+  const questsForSelectedDate = questsFilteredByTag.filter(q => {
     const questDate = getQuestDate(q);
     return questDate && safeIsSameDay(questDate, selectedDate);
   });
   
-  const upcomingQuests = combinedQuests
+  const upcomingQuests = questsFilteredByTag
     .filter(q => {
         const questDate = getQuestDate(q);
         return questDate && isAfter(questDate, selectedDate);
@@ -374,6 +397,20 @@ function AIPlanner() {
         <AiInput onCreateQuest={handleCreateQuest} />
         
         {allQuests && allQuests.length > 0 && <AiSuggestion quests={allQuests} playerStats={playerStats} />}
+        
+        {activeTag && (
+          <div className="flex items-center justify-between p-4 bg-gray-800 border-b border-gray-700">
+            <div className="flex items-center gap-2">
+              <TagIcon className="w-4 h-4 text-cyan-400" />
+              <p className="text-sm text-white">
+                Filtering by tag: <span className="font-bold text-cyan-300">{activeTag}</span>
+              </p>
+            </div>
+            <Button variant="ghost" size="sm" onClick={() => setActiveTag(null)}>
+              Clear Filter
+            </Button>
+          </div>
+        )}
 
         <div className="p-4 space-y-4">
           <QuestList 
@@ -383,6 +420,7 @@ function AIPlanner() {
             icon="daily"
             onCompleteTask={handleCompleteTask}
             onEditDetails={handleOpenEditDialog}
+            onTagClick={setActiveTag}
             allowFiltering={true}
           />
         
@@ -393,6 +431,7 @@ function AIPlanner() {
             icon="shopping"
             onCompleteTask={handleCompleteTask}
             onEditDetails={handleOpenEditDialog}
+            onTagClick={setActiveTag}
           />
 
           <QuestList 
@@ -402,6 +441,7 @@ function AIPlanner() {
             icon="daily"
             onCompleteTask={handleCompleteTask}
             onEditDetails={handleOpenEditDialog}
+            onTagClick={setActiveTag}
             defaultExpanded={false}
           />
         </div>
@@ -439,7 +479,7 @@ function AIPlanner() {
                 }
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <div className="grid gap-2">
+            <div className="grid gap-4">
               {editingQuest?.type === 'shopping' ? (
                 <div className="space-y-3">
                   <div className="flex gap-2">
@@ -480,6 +520,29 @@ function AIPlanner() {
                 />
                 </>
               )}
+               <div className="space-y-2">
+                  <Label htmlFor="quest-tags">Tags</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="quest-tags"
+                      value={newTag}
+                      onChange={(e) => setNewTag(e.target.value)}
+                      placeholder="e.g., Work, Urgent"
+                      onKeyDown={(e) => e.key === 'Enter' && handleAddTag()}
+                    />
+                    <Button onClick={handleAddTag}>Add Tag</Button>
+                  </div>
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {questTags.map((tag, index) => (
+                      <div key={index} className="flex items-center gap-1 bg-cyan-500/20 text-cyan-300 px-2 py-1 rounded-full text-xs">
+                        {tag}
+                        <button onClick={() => handleRemoveTag(tag)} className="ml-1 text-cyan-400 hover:text-white">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
             </div>
             <AlertDialogFooter>
               <AlertDialogCancel onClick={() => setEditingQuest(null)}>Cancel</AlertDialogCancel>

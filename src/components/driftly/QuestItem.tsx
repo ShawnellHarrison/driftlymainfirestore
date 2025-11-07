@@ -24,6 +24,7 @@ interface QuestItemProps {
   quest: Quest;
   onComplete: () => void;
   onEditDetails: (quest: Quest) => void;
+  onTagClick: (tag: string) => void;
 }
 
 const questTypeConfig: Record<QuestType, { icon: LucideIcon, color: string, checked: string, hover: string }> = {
@@ -72,6 +73,15 @@ const DetailChip = ({ icon: Icon, text, color, onClick }: { icon: LucideIcon, te
       <Icon className="w-3 h-3" />
       <span>{text}</span>
     </div>
+  );
+};
+
+const TagChip = ({ tag, onTagClick }: { tag: string, onTagClick: (tag: string) => void }) => {
+  return (
+    <button onClick={() => onTagClick(tag)} className="flex items-center gap-1.5 text-xs text-cyan-300 bg-cyan-500/20 px-2 py-1 rounded-full hover:bg-cyan-500/30 transition-colors">
+      <Tag className="w-3 h-3" />
+      <span>{tag}</span>
+    </button>
   );
 };
 
@@ -308,7 +318,7 @@ const SocialPostDetails = ({ quest }: { quest: Quest }) => {
 }
 
 
-export default function QuestItem({ quest, onComplete, onEditDetails }: QuestItemProps) {
+export default function QuestItem({ quest, onComplete, onEditDetails, onTagClick }: QuestItemProps) {
   const config = questTypeConfig[quest.type] || questTypeConfig.note;
   const { user } = useUser();
   const firestore = useFirestore();
@@ -382,7 +392,12 @@ export default function QuestItem({ quest, onComplete, onEditDetails }: QuestIte
               {isSocialQuest && !quest.completed && <span className="text-xs bg-pink-500/20 text-pink-400 px-2 py-0.5 rounded-full border border-pink-500/30">Social Strategy</span>}
               {isWritingQuest && !quest.completed && <span className="text-xs bg-stone-500/20 text-stone-400 px-2 py-0.5 rounded-full border border-stone-500/30 flex items-center gap-1"><PenSquare className="w-3 h-3"/> Writing</span>}
             </div>
-            {!quest.completed && <QuestSpecificDetails quest={quest} onScheduleClick={() => setIsScheduling(true)} />}
+            {!quest.completed && (
+                <div className="flex flex-wrap items-center gap-2 mt-2">
+                    <QuestSpecificDetails quest={quest} onScheduleClick={() => setIsScheduling(true)} />
+                    {quest.tags?.map(tag => <TagChip key={tag} tag={tag} onTagClick={onTagClick} />)}
+                </div>
+            )}
           </div>
           {!quest.completed && (
             <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 transition text-gray-500 hover:text-gray-300 h-6 w-6">

@@ -76,6 +76,7 @@
         "imageUrl": { "type": "string", "description": "A URL to an image associated with the quest." },
         "category": { "type": "string", "enum": ["work", "writing", "social", "learning", "health", "personal", "other"] },
         "writingId": { "type": "string", "description": "A reference to a document in the 'writing' collection." },
+        "tags": { "type": "array", "items": { "type": "string" }, "description": "A list of tags assigned to the quest for organization." },
         "projectName": { "type": "string" },
         "priority": { "type": "string", "enum": ["low", "medium", "high"] },
         "estimatedTime": { "type": "string" },
