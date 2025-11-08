@@ -1,5 +1,6 @@
+
 import type { PlayerStats, Writing } from '@/lib/types';
-import { CalendarDays, MoreVertical, Trash2, Zap, Gift, X, User, PenSquare, ChevronDown } from 'lucide-react';
+import { CalendarDays, MoreVertical, Trash2, Zap, Gift, X, User, PenSquare, ChevronDown, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import XpBar from './XpBar';
 import PlayerStatsGrid from './PlayerStats';
@@ -14,6 +15,10 @@ import {
 import { format, isToday } from 'date-fns';
 import Link from 'next/link';
 import { Book, Clapperboard, Lightbulb } from 'lucide-react';
+import { useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
+
 
 interface HeaderProps {
   playerStats: PlayerStats;
@@ -38,6 +43,16 @@ export default function Header({ playerStats, writings, showCalendar, onToggleCa
   const formattedDate = format(selectedDate, 'MMMM d, yyyy');
   const showClearButton = !isToday(selectedDate);
   const sortedWritings = [...writings].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const auth = useAuth();
+  const router = useRouter();
+
+  const handleSignOut = () => {
+    if (auth) {
+      signOut(auth).then(() => {
+        router.push('/login');
+      });
+    }
+  };
 
 
   return (
@@ -80,9 +95,14 @@ export default function Header({ playerStats, writings, showCalendar, onToggleCa
                   <span>Subscribe</span>
                 </Link>
               </DropdownMenuItem>
+              <DropdownMenuSeparator className="bg-gray-700" />
               <DropdownMenuItem onClick={onDeleteAllQuests} className="text-red-400 focus:bg-gray-700 focus:text-red-300">
                 <Trash2 className="mr-2 h-4 w-4" />
                 <span>Delete All Quests</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleSignOut} className="focus:bg-gray-700 focus:text-white cursor-pointer">
+                <LogOut className="mr-2 h-4 w-4" />
+                <span>Sign Out</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
