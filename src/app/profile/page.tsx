@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useUser } from '@/firebase';
 import { useSubscription } from '@/hooks/use-subscription';
 import AuthGuard from '@/components/auth/AuthGuard';
@@ -10,11 +10,16 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 
 function ProfilePage() {
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const { isPro, isLoading: isSubscriptionLoading } = useSubscription();
   const [isRedirecting, setIsRedirecting] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
+  const [clientLoaded, setClientLoaded] = useState(false);
+
+  useEffect(() => {
+    setClientLoaded(true);
+  }, []);
 
   const handleUpgrade = async () => {
     if (!user) return;
@@ -80,7 +85,11 @@ function ProfilePage() {
         <div className="p-6 space-y-6">
           <div className="text-center">
             <p className="text-gray-400">Signed in as</p>
-            <p className="font-semibold text-lg text-white">{user?.email || `Guest User (${user?.uid.substring(0, 6)}...`})</p>
+            {clientLoaded && !isUserLoading ? (
+                <p className="font-semibold text-lg text-white">{user?.email || `Guest User (${user?.uid.substring(0, 6)}...`})</p>
+            ) : (
+                <div className="h-7 w-32 bg-gray-700 rounded-md animate-pulse mx-auto mt-1"></div>
+            )}
           </div>
 
           <div className="bg-gray-800/50 p-6 rounded-2xl border border-gray-700 text-center">
