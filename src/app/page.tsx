@@ -63,7 +63,7 @@ function AIPlanner() {
     todayPoints: 0,
     dailyGoal: 100,
   };
-  const { data: playerStatsData, isLoading: isPlayerStatsLoading } = useDoc<PlayerStats>(userDocRef);
+  const { data: playerStatsData, isLoading: isPlayerStatsLoading } = useDoc<PlayerStats>(userDocRef, () => initialStats);
   const playerStats = playerStatsData || initialStats;
 
 
@@ -567,5 +567,3 @@ export default function AIPlannerPage() {
     </AuthGuard>
   )
 }
-
-    
