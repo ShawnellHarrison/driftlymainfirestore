@@ -1,5 +1,5 @@
 import { getFirestore, doc, getDoc, DocumentData } from 'firebase/firestore';
-import { getApps, initializeApp, cert } from 'firebase-admin/app';
+import { getApps, initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore as getAdminFirestore } from 'firebase-admin/firestore';
 import { type Quest } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,7 @@ async function getQuest(questId: string): Promise<Quest | null> {
     // We use the Firebase Admin SDK to bypass security rules and fetch the quest data.
     if (getApps().length === 0) {
         initializeApp({
-            credential: cert(JSON.parse(process.env.GOOGLE_APPLICATION_CREDENTIALS!))
+            credential: applicationDefault()
         });
     }
     const adminDb = getAdminFirestore();

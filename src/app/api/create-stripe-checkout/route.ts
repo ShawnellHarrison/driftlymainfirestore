@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
       payment_method_types: ['card'],
       line_items: [
         {
-          price: 'price_1SJaQWEjTiKwQHWz2sWeva0I', // IMPORTANT: Replace with a real Price ID from your Stripe Dashboard
+          price: process.env.STRIPE_PRICE_ID,
           quantity: 1,
         },
       ],

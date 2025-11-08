@@ -10,7 +10,7 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
-import { initializeApp, getApps, cert } from 'firebase-admin/app';
+import { initializeApp, getApps, applicationDefault } from 'firebase-admin/app';
 
 const AddSharedShoppingItemInputSchema = z.object({
   questId: z.string().describe('The ID of the shared shopping list quest.'),
@@ -29,7 +29,7 @@ export async function addSharedShoppingItem(
 // This must only run on the server.
 if (getApps().length === 0) {
   initializeApp({
-    credential: cert(JSON.parse(process.env.GOOGLE_APPLICATION_CREDENTIALS!)),
+    credential: applicationDefault(),
   });
 }
 
