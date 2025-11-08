@@ -22,6 +22,9 @@ export async function POST(req: NextRequest) {
       payment_method_types: ['card'],
       mode: 'subscription',
       customer_email: email,
+      subscription_data: {
+        trial_period_days: 10,
+      },
       line_items: [
         {
           price: 'price_1SRGlNEjTiKwQHWzLI1ewiYh', // $2.88 Driftly Monthly
