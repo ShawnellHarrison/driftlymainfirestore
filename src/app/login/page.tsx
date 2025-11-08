@@ -112,39 +112,41 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 p-4">
       <div className="w-full max-w-sm text-center">
-        <h1 className="mb-4 text-5xl font-bold text-white font-headline">Driftly</h1>
+        <h1 className="mb-4 text-6xl font-bold text-white font-headline">Driftly</h1>
         <p className="mb-8 text-lg text-purple-200">Gamify your life. Stay organized.</p>
-        <div className="rounded-2xl bg-gray-900/50 p-8 shadow-2xl backdrop-blur-lg border border-purple-500/30">
+        <div className="rounded-3xl bg-gray-900/50 p-8 shadow-2xl backdrop-blur-lg border border-purple-500/30">
           <h2 className="mb-6 text-2xl font-semibold text-white">
             {authMode === 'signup' ? 'Create an Account' : 'Sign In'}
           </h2>
           
-          <form onSubmit={form.handleSubmit(handleAuthAction)} className="space-y-4">
-            <div className="grid w-full items-center gap-1.5 text-left">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                {...form.register('email')}
-                type="email"
-                id="email"
-                placeholder="email@example.com"
-                disabled={isSubmitting}
-              />
-              {form.formState.errors.email && (
-                <p className="text-sm text-red-400">{form.formState.errors.email.message}</p>
-              )}
-            </div>
-            <div className="grid w-full items-center gap-1.5 text-left">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                {...form.register('password')}
-                type="password"
-                id="password"
-                placeholder="••••••••"
-                disabled={isSubmitting}
-              />
-              {form.formState.errors.password && (
-                <p className="text-sm text-red-400">{form.formState.errors.password.message}</p>
-              )}
+          <form onSubmit={form.handleSubmit(handleAuthAction)} className="space-y-6">
+            <div className="space-y-4">
+                <div className="grid w-full items-center gap-2 text-left">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                    {...form.register('email')}
+                    type="email"
+                    id="email"
+                    placeholder="email@example.com"
+                    disabled={isSubmitting}
+                />
+                {form.formState.errors.email && (
+                    <p className="text-sm text-red-400">{form.formState.errors.email.message}</p>
+                )}
+                </div>
+                <div className="grid w-full items-center gap-2 text-left">
+                <Label htmlFor="password">Password</Label>
+                <Input
+                    {...form.register('password')}
+                    type="password"
+                    id="password"
+                    placeholder="••••••••"
+                    disabled={isSubmitting}
+                />
+                {form.formState.errors.password && (
+                    <p className="text-sm text-red-400">{form.formState.errors.password.message}</p>
+                )}
+                </div>
             </div>
             <Button
               type="submit"
@@ -161,7 +163,7 @@ export default function LoginPage() {
 
           <Button
             variant="link"
-            className="mt-4 text-purple-300"
+            className="mt-6 text-purple-300"
             onClick={() => setAuthMode(authMode === 'signin' ? 'signup' : 'signin')}
             disabled={isSubmitting}
           >
@@ -170,7 +172,7 @@ export default function LoginPage() {
               : 'Already have an account? Sign In'}
           </Button>
 
-          <div className="my-4 flex items-center">
+          <div className="my-6 flex items-center">
               <div className="flex-grow border-t border-gray-600"></div>
               <span className="mx-4 flex-shrink text-xs text-gray-500">OR</span>
               <div className="flex-grow border-t border-gray-600"></div>
