@@ -8,7 +8,7 @@ import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarMenu, 
 import AuthGuard from '@/components/auth/AuthGuard';
 import { type Writing, WritingCategory, type Quest } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Book, Clapperboard, Lightbulb, Plus, Trash2, Home, Sparkles as AppSparkles, Mic, Loader2, Wand2, PenSquare, Share2, Save, Lock } from 'lucide-react';
+import { Book, Clapperboard, Lightbulb, Plus, Trash2, Home, Sparkles as AppSparkles, Mic, Loader2, Wand2, PenSquare, Share2, Save } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { transcribeAudio } from '@/ai/flows/transcribe-audio';
@@ -18,7 +18,6 @@ import { generateSocialStrategyQuest } from '@/ai/flows/generate-social-strategy
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatDistanceToNow } from 'date-fns';
 import Link from 'next/link';
-import { useSubscription } from '@/hooks/use-subscription';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,15 +35,12 @@ const categoryIcons: Record<WritingCategory, React.ElementType> = {
   Idea: Lightbulb,
 };
 
-const proCategories: WritingCategory[] = ['Chapter', 'Screenplay'];
-
 function WritingPage() {
   const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { isPro } = useSubscription();
 
   const writingsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'writing') : null, [firestore, user]);
   const questsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'quests') : null, [firestore, user]);
@@ -57,7 +53,6 @@ function WritingPage() {
   const [isRecording, setIsRecording] = useState(false);
   const [isAiGenerating, setIsAiGenerating] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
-  const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
 
   const mediaRecorderRef = React.useRef<MediaRecorder | null>(null);
   const audioChunksRef = React.useRef<Blob[]>([]);
@@ -102,11 +97,6 @@ function WritingPage() {
   const handleCreateNew = async (category: WritingCategory) => {
     if (!user || !writingsCollectionRef || !questsCollectionRef) return;
     
-    if (proCategories.includes(category) && !isPro) {
-      setShowUpgradeDialog(true);
-      return;
-    }
-
     const title = `New ${category}`;
     const content = category === 'Screenplay' ? 'SCENE HEADING\n\n' : '';
   
@@ -345,7 +335,6 @@ function WritingPage() {
                   <h3 className="text-sm font-semibold text-gray-400 px-2 mt-2 mb-1 flex items-center gap-2">
                     {React.createElement(categoryIcons[category], { className: 'w-4 h-4' })}
                     {category}s
-                    {proCategories.includes(category) && <span className="text-xs bg-yellow-500/20 text-yellow-400 px-1.5 py-0.5 rounded-full border border-yellow-500/30">PRO</span>}
                   </h3>
                   {writingsByCategory(category).map(writing => (
                     <SidebarMenuButton 
@@ -370,16 +359,14 @@ function WritingPage() {
                   </SelectTrigger>
                   <SelectContent>
                       <SelectItem value="Idea">New Idea</SelectItem>
-                      <SelectItem value="Chapter" disabled={!isPro}>
+                      <SelectItem value="Chapter">
                         <div className="flex items-center justify-between w-full">
                           <span>New Chapter</span>
-                          {!isPro && <Lock className="w-4 h-4 ml-2 text-yellow-500" />}
                         </div>
                       </SelectItem>
-                      <SelectItem value="Screenplay" disabled={!isPro}>
+                      <SelectItem value="Screenplay">
                         <div className="flex items-center justify-between w-full">
                           <span>New Screenplay</span>
-                          {!isPro && <Lock className="w-4 h-4 ml-2 text-yellow-500" />}
                         </div>
                       </SelectItem>
                   </SelectContent>
@@ -468,29 +455,6 @@ function WritingPage() {
           </main>
         </SidebarInset>
       </SidebarProvider>
-
-      <AlertDialog open={showUpgradeDialog} onOpenChange={setShowUpgradeDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>✨ Upgrade to Driftly Pro</AlertDialogTitle>
-            <AlertDialogDescription>
-              Unlock premium templates like Chapter and Screenplay to supercharge your writing projects.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="text-sm text-muted-foreground">
-            <p className="font-bold mb-2">Premium includes:</p>
-            <ul className="list-disc pl-5 space-y-1">
-                <li>Chapter and Screenplay templates</li>
-                <li>Advanced AI writing tools</li>
-                <li>Priority support</li>
-            </ul>
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Maybe Later</AlertDialogCancel>
-            <AlertDialogAction onClick={() => router.push('/profile')}>Upgrade Now</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }
