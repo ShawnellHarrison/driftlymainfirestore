@@ -55,16 +55,16 @@ function AIPlanner() {
 
   const userDocRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
   
+  const initialStats: PlayerStats = {
+    level: 1,
+    xp: 0,
+    xpToNext: 100,
+    streak: 0,
+    todayPoints: 0,
+    dailyGoal: 100,
+  };
   const { data: playerStats, isLoading: isPlayerStatsLoading } = useDoc<PlayerStats>(userDocRef, () => {
     // This function provides the initial data only if the document doesn't exist.
-    const initialStats: PlayerStats = {
-      level: 1,
-      xp: 0,
-      xpToNext: 100,
-      streak: 0,
-      todayPoints: 0,
-      dailyGoal: 100,
-    };
     return initialStats;
   });
 
