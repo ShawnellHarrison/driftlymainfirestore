@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import Stripe from 'stripe';
-import { getApps, initializeApp, cert } from 'firebase-admin/app';
+import { getApps, initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 
 // Initialize Firebase Admin SDK
@@ -9,7 +9,7 @@ import { getAuth } from 'firebase-admin/auth';
 if (getApps().length === 0) {
   try {
      initializeApp({
-        credential: cert(JSON.parse(process.env.GOOGLE_APPLICATION_CREDENTIALS!))
+        credential: applicationDefault()
     });
   } catch (e) {
     console.error("Could not initialize Firebase Admin SDK. Make sure GOOGLE_APPLICATION_CREDENTIALS is set.", e);
