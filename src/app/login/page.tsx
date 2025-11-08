@@ -1,16 +1,46 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { useAuth, useUser } from '@/firebase';
-import { signInAnonymously } from 'firebase/auth';
-import { Sparkles } from 'lucide-react';
+import { 
+  initiateAnonymousSignIn,
+  initiateEmailSignUp,
+  initiateEmailSignIn,
+} from '@/firebase/non-blocking-login';
+import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { Loader2, Sparkles } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
+import { doc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase/provider';
+import { onAuthStateChanged } from 'firebase/auth';
+
+const formSchema = z.object({
+  email: z.string().email({ message: "Please enter a valid email." }),
+  password: z.string().min(6, { message: "Password must be at least 6 characters." }),
+});
+
+type FormValues = z.infer<typeof formSchema>;
 
 export default function LoginPage() {
   const auth = useAuth();
+  const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
+  const { toast } = useToast();
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: { email: '', password: '' },
+  });
 
   useEffect(() => {
     if (!isUserLoading && user) {
@@ -18,12 +48,55 @@ export default function LoginPage() {
     }
   }, [user, isUserLoading, router]);
 
+  useEffect(() => {
+    if (!auth) return;
+
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+        if (firebaseUser && authMode === 'signup') {
+            const userDocRef = doc(firestore, 'users', firebaseUser.uid);
+            const initialStats = {
+                level: 1,
+                xp: 0,
+                xpToNext: 100,
+                streak: 0,
+                todayPoints: 0,
+                dailyGoal: 100,
+                email: firebaseUser.email,
+                username: firebaseUser.email?.split('@')[0] || 'New User'
+            };
+            updateDocumentNonBlocking(userDocRef, initialStats);
+            toast({
+                title: "Welcome to Driftly!",
+                description: "Your account has been created successfully."
+            });
+        }
+        setIsSubmitting(false);
+    }, (error) => {
+        setIsSubmitting(false);
+        toast({
+            variant: "destructive",
+            title: "Authentication Error",
+            description: error.message || "An unknown error occurred.",
+        });
+    });
+
+    return () => unsubscribe();
+  }, [auth, authMode, firestore, toast]);
+
+  const handleAuthAction = (data: FormValues) => {
+    if (!auth) return;
+    setIsSubmitting(true);
+    
+    if (authMode === 'signup') {
+      initiateEmailSignUp(auth, data.email, data.password);
+    } else {
+      initiateEmailSignIn(auth, data.email, data.password);
+    }
+  };
+
   const handleAnonymousSignIn = () => {
     if (auth) {
-      signInAnonymously(auth).catch((error) => {
-        // We don't need a toast here, just log for debugging
-        // if a developer needs to see it.
-      });
+      initiateAnonymousSignIn(auth);
     }
   };
 
@@ -42,16 +115,75 @@ export default function LoginPage() {
         <h1 className="mb-4 text-5xl font-bold text-white font-headline">Driftly</h1>
         <p className="mb-8 text-lg text-purple-200">Gamify your life. Stay organized.</p>
         <div className="rounded-2xl bg-gray-900/50 p-8 shadow-2xl backdrop-blur-lg border border-purple-500/30">
-          <h2 className="mb-6 text-2xl font-semibold text-white">Welcome</h2>
+          <h2 className="mb-6 text-2xl font-semibold text-white">
+            {authMode === 'signup' ? 'Create an Account' : 'Sign In'}
+          </h2>
+          
+          <form onSubmit={form.handleSubmit(handleAuthAction)} className="space-y-4">
+            <div className="grid w-full items-center gap-1.5 text-left">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                {...form.register('email')}
+                type="email"
+                id="email"
+                placeholder="email@example.com"
+                disabled={isSubmitting}
+              />
+              {form.formState.errors.email && (
+                <p className="text-sm text-red-400">{form.formState.errors.email.message}</p>
+              )}
+            </div>
+            <div className="grid w-full items-center gap-1.5 text-left">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                {...form.register('password')}
+                type="password"
+                id="password"
+                placeholder="••••••••"
+                disabled={isSubmitting}
+              />
+              {form.formState.errors.password && (
+                <p className="text-sm text-red-400">{form.formState.errors.password.message}</p>
+              )}
+            </div>
+            <Button
+              type="submit"
+              className="w-full h-12 bg-gradient-to-r from-purple-600 to-indigo-600 text-lg font-bold text-white hover:from-purple-500 hover:to-indigo-500"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? (
+                <Loader2 className="animate-spin" />
+              ) : (
+                authMode === 'signup' ? 'Sign Up' : 'Sign In'
+              )}
+            </Button>
+          </form>
+
+          <Button
+            variant="link"
+            className="mt-4 text-purple-300"
+            onClick={() => setAuthMode(authMode === 'signin' ? 'signup' : 'signin')}
+            disabled={isSubmitting}
+          >
+            {authMode === 'signin'
+              ? "Don't have an account? Sign Up"
+              : 'Already have an account? Sign In'}
+          </Button>
+
+          <div className="my-4 flex items-center">
+              <div className="flex-grow border-t border-gray-600"></div>
+              <span className="mx-4 flex-shrink text-xs text-gray-500">OR</span>
+              <div className="flex-grow border-t border-gray-600"></div>
+          </div>
+          
           <Button
             onClick={handleAnonymousSignIn}
-            className="w-full h-12 bg-gradient-to-r from-purple-600 to-indigo-600 text-lg font-bold text-white hover:from-purple-500 hover:to-indigo-500"
+            variant="secondary"
+            className="w-full"
+            disabled={isSubmitting}
           >
-            Enter Anonymously
+            Continue as Guest
           </Button>
-           <p className="mt-6 text-xs text-gray-500">
-            By signing in, you are creating a temporary guest account.
-          </p>
         </div>
       </div>
     </div>
