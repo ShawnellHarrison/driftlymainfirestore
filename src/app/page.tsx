@@ -227,13 +227,13 @@ function AIPlanner() {
     let newQuest: Omit<Quest, 'id'>;
   
     if (socialStrategyResult) {
-      const { campaignTitle, contentPillars, postIdeas, postingSchedule, hashtags } = socialStrategyResult;
+      const { campaignTitle, contentPillars, postIdeas, postingSchedule, hashtags, experiencePoints } = socialStrategyResult;
       const strategyDetails = `**Content Pillars:**\n* ${contentPillars.join('\n* ')}\n\n**Post Ideas:**\n* ${postIdeas.join('\n* ')}\n\n**Schedule:** ${postingSchedule}`;
       
       newQuest = {
         title: campaignTitle,
         type: 'daily',
-        xpReward: 50, // Strategies are worth more
+        xpReward: experiencePoints,
         completed: false,
         userId: user.uid,
         category: 'social',
@@ -266,7 +266,7 @@ function AIPlanner() {
       newQuest = {
         title: questTitle,
         type: typeOverride || (audioDataUri ? 'voice' : 'note'),
-        xpReward: typeOverride === 'shopping' ? 10 : 15,
+        xpReward: typeOverride === 'shopping' ? 15 : 20,
         completed: false,
         userId: user.uid,
         category: category || 'personal',
@@ -344,13 +344,13 @@ function AIPlanner() {
 
   const questsForSelectedDate = questsFilteredByTag.filter(q => {
     const questDate = getQuestDate(q);
-    return questDate && safeIsSameDay(questDate, selectedDate);
+    return questDate && selectedDate && safeIsSameDay(questDate, selectedDate);
   });
   
   const upcomingQuests = questsFilteredByTag
     .filter(q => {
         const questDate = getQuestDate(q);
-        return questDate && isAfter(questDate, selectedDate);
+        return questDate && selectedDate && isAfter(questDate, selectedDate);
     })
     .sort((a, b) => {
         const dateA = getQuestDate(a);
@@ -377,7 +377,7 @@ function AIPlanner() {
           onToggleCalendar={() => setShowCalendar(prev => !prev)}
           onDeleteAllQuests={() => setShowDeleteConfirm(true)}
           onShowTreats={() => setShowTreatsDrawer(true)}
-          selectedDate={selectedDate}
+          selectedDate={selectedDate || new Date()}
           onClearDateFilter={clearDateFilter}
         />
         <ActiveMissions alerts={alerts || []} />
@@ -385,7 +385,7 @@ function AIPlanner() {
         {showCalendar && (
           <QuestCalendar 
             onClose={() => setShowCalendar(false)}
-            selectedDate={selectedDate}
+            selectedDate={selectedDate || new Date()}
             onDateSelect={handleDateSelect}
           />
         )}

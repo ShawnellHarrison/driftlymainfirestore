@@ -43,7 +43,7 @@ const prompt = ai.definePrompt({
   2.  Break the quest down into a list of actionable subtasks.
   3.  Set a reasonable deadline.
   4.  Assess the difficulty ('easy', 'medium', 'hard').
-  5.  **Assign experience points (XP) based on the quest's complexity. A simple, one-step quest might be 15-20 XP, while a complex, multi-day quest could be 75-100 XP.**
+  5.  **Assign experience points (XP). Use this scale: a simple, one-step quest is 20-30 XP. A medium quest with 2-4 subtasks is 40-60 XP. A complex, multi-day quest with 5+ subtasks could be 75-100 XP.**
 
   Quest Idea: {{{questIdea}}}
 

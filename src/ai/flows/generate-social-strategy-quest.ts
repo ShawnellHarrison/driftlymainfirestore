@@ -23,6 +23,7 @@ const GenerateSocialStrategyQuestOutputSchema = z.object({
   postIdeas: z.array(z.string()).describe('A list of specific post ideas corresponding to the content pillars.'),
   postingSchedule: z.string().describe('A suggested posting schedule (e.g., "Mon, Wed, Fri").'),
   hashtags: z.array(z.string()).describe('A list of relevant, strategic hashtags for the overall campaign.'),
+  experiencePoints: z.number().describe('The number of experience points the quest is worth. Should be between 50 and 75.'),
 });
 export type GenerateSocialStrategyQuestOutput = z.infer<
   typeof GenerateSocialStrategyQuestOutputSchema
@@ -46,6 +47,7 @@ const prompt = ai.definePrompt({
   3.  Generate a list of specific post ideas that align with those pillars.
   4.  Suggest a simple posting schedule for the week.
   5.  Provide a list of strategic hashtags that can be used across the campaign.
+  6.  Assign experience points (XP) for this strategy quest. Set it to a value between 50 and 75, as this is a planning-heavy task.
 
   Strategy Idea: {{{strategyIdea}}}
   `,
