@@ -74,6 +74,12 @@ export default function Header({ playerStats, writings, showCalendar, onToggleCa
                   <span>Profile / Settings</span>
                 </Link>
               </DropdownMenuItem>
+              <DropdownMenuItem asChild className="focus:bg-gray-700 focus:text-white cursor-pointer">
+                <Link href="/profile">
+                  <Zap className="mr-2 h-4 w-4" />
+                  <span>Subscribe</span>
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={onDeleteAllQuests} className="text-red-400 focus:bg-gray-700 focus:text-red-300">
                 <Trash2 className="mr-2 h-4 w-4" />
                 <span>Delete All Quests</span>
