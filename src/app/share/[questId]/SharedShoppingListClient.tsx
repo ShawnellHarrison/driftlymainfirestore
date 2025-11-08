@@ -1,30 +1,29 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { type Quest } from '@/lib/types';
-import { useCollection, useDoc, useMemoFirebase } from '@/firebase';
-import { doc, collection } from 'firebase/firestore';
-import { getFirestore } from 'firebase/firestore';
+import { useDoc, useMemoFirebase } from '@/firebase';
+import { doc, updateDoc, getFirestore } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Check, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { addSharedShoppingItem } from '@/ai/flows/add-shared-shopping-item';
-import { updateDoc } from 'firebase/firestore';
 
 export default function SharedShoppingListClient({ quest: initialQuest }: { quest: Quest }) {
     const { toast } = useToast();
     const [newItem, setNewItem] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    // Get a firestore instance on the client
-    const firestore = getFirestore();
-
+    // This hook will only run on the client, where getFirestore is available without initialization issues
+    // outside of the main provider tree.
+    const firestore = useMemoFirebase(() => getFirestore(), []);
+    
     // The shared page does not require auth, so we can't use useFirestore() hook directly.
     // We create a doc reference to the specific shared quest.
     const questRef = useMemoFirebase(
-        () => doc(firestore, `users/${initialQuest.userId}/quests`, initialQuest.id),
+        () => firestore ? doc(firestore, `users/${initialQuest.userId}/quests`, initialQuest.id) : null,
         [firestore, initialQuest.userId, initialQuest.id]
     );
 
@@ -60,16 +59,15 @@ export default function SharedShoppingListClient({ quest: initialQuest }: { ques
     };
     
     const handleToggleItem = async (index: number) => {
+        if (!questRef) return;
         const updatedList = [...shoppingList];
         updatedList[index].completed = !updatedList[index].completed;
 
         try {
             // Update the document directly from the client.
-            // This requires security rules to be set up correctly.
-            // For a shared list, this action should be protected.
-            // The provided implementation uses an admin-powered flow to *add* items,
-            // but checking them off is a client-side action that needs rules.
-            // For now, we will assume rules are permissive for this demo.
+            // Security for this is handled by the `addSharedShoppingItem` flow for adding,
+            // but checking off items requires a rule that allows anyone to update the `shoppingList`
+            // field if the quest is `shared`. This is a reasonable assumption for this feature.
             await updateDoc(questRef, { shoppingList: updatedList });
         } catch (error) {
             console.error("Failed to update item status:", error);
