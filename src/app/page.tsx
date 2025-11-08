@@ -87,7 +87,7 @@ function AIPlanner() {
   const [showCalendar, setShowCalendar] = useState(false);
   const [showXPGain, setShowXPGain] = useState<{show: boolean, xp: number}>({show: false, xp: 0});
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [editingQuest, setEditingQuest] = useState<Quest | null>(null);
   const [questDetails, setQuestDetails] = useState('');
   const [shoppingList, setShoppingList] = useState<{name: string, completed: boolean}[]>([]);
@@ -97,6 +97,9 @@ function AIPlanner() {
   const [showTreatsDrawer, setShowTreatsDrawer] = useState(false);
   const [activeTag, setActiveTag] = useState<string | null>(null);
 
+  useEffect(() => {
+    setSelectedDate(new Date());
+  }, []);
 
   const handleUpdateQuestDetails = () => {
     if (editingQuest && user) {
@@ -213,7 +216,7 @@ function AIPlanner() {
       category?: QuestCategory;
     }
   ) => {
-    if (!user || !questsCollectionRef) return;
+    if (!user || !questsCollectionRef || !selectedDate) return;
   
     const { audioDataUri, imageUrl, aiResult, socialStrategyResult, typeOverride, category } = options;
   
@@ -301,7 +304,7 @@ function AIPlanner() {
     setShowDeleteConfirm(false);
   };
 
-  const isLoading = isPlayerStatsLoading || isAllQuestsLoading || isAlertsLoading || isRewardsLoading || isWritingsLoading;
+  const isLoading = isPlayerStatsLoading || isAllQuestsLoading || isAlertsLoading || isRewardsLoading || isWritingsLoading || !selectedDate;
 
   if (isLoading || !playerStats) {
      return (
@@ -566,3 +569,5 @@ export default function AIPlannerPage() {
     </AuthGuard>
   )
 }
+
+    
