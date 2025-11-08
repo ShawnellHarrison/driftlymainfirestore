@@ -63,10 +63,8 @@ function AIPlanner() {
     todayPoints: 0,
     dailyGoal: 100,
   };
-  const { data: playerStats, isLoading: isPlayerStatsLoading } = useDoc<PlayerStats>(userDocRef, () => {
-    // This function provides the initial data only if the document doesn't exist.
-    return initialStats;
-  });
+  const { data: playerStatsData, isLoading: isPlayerStatsLoading } = useDoc<PlayerStats>(userDocRef);
+  const playerStats = playerStatsData || initialStats;
 
 
   const questsCollectionRef = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'quests') : null, [firestore, user]);
@@ -306,7 +304,7 @@ function AIPlanner() {
 
   const isLoading = isPlayerStatsLoading || isAllQuestsLoading || isAlertsLoading || isRewardsLoading || isWritingsLoading || !selectedDate;
 
-  if (isLoading || !playerStats) {
+  if (isLoading) {
      return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 p-4 text-white">
         <Sparkles className="h-16 w-16 animate-spin text-purple-400" />
