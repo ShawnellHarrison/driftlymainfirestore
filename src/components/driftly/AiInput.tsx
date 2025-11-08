@@ -22,11 +22,13 @@ interface AiInputProps {
     typeOverride?: QuestType; 
     category?: QuestCategory; 
   }) => void;
+  prefilledQuest?: string;
+  setPrefilledQuest?: (value: string) => void;
 }
 
 const IMAGE_URL_REGEX = /\b(https?:\/\/\S+\.(?:png|jpe?g|gif|webp))\b/;
 
-export default function AiInput({ onCreateQuest }: AiInputProps) {
+export default function AiInput({ onCreateQuest, prefilledQuest, setPrefilledQuest }: AiInputProps) {
   const [inputFocused, setInputFocused] = useState(false);
   const [questIdea, setQuestIdea] = useState('');
   const [isRecording, setIsRecording] = useState(false);
@@ -39,6 +41,13 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
   const audioChunksRef = useRef<Blob[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+
+  useEffect(() => {
+    if (prefilledQuest && setPrefilledQuest) {
+      setQuestIdea(prefilledQuest);
+      inputRef.current?.focus();
+    }
+  }, [prefilledQuest, setPrefilledQuest]);
   
   useEffect(() => {
     const match = questIdea.match(IMAGE_URL_REGEX);
@@ -54,6 +63,7 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
     setQuestIdea('');
     setImageUrl(null);
     inputRef.current?.blur();
+    setPrefilledQuest?.('');
   };
 
   const handleSimpleSubmit = async (e: React.FormEvent) => {
@@ -78,6 +88,13 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
       setIsProcessingSimple(true);
       
       try {
+        let category: QuestCategory = 'personal'; // default
+        const prefilledCategoryMatch = questIdea.match(/New (\w+) quest: /);
+        if (prefilledCategoryMatch && prefilledCategoryMatch[1]) {
+            category = prefilledCategoryMatch[1].toLowerCase() as QuestCategory;
+            questText = questText.replace(prefilledCategoryMatch[0], '');
+        }
+
         const foodCheck = await isFoodItem({ text: questText });
         if (foodCheck.isFood) {
           toast({
@@ -93,8 +110,8 @@ export default function AiInput({ onCreateQuest }: AiInputProps) {
             ),
           });
         } else {
-          const { category } = await categorizeQuest({ title: questText });
-          onCreateQuest(questText, { imageUrl: imageUrl || undefined, category });
+            const { category: detectedCategory } = await categorizeQuest({ title: questText });
+            onCreateQuest(questText, { imageUrl: imageUrl || undefined, category: category || detectedCategory });
         }
 
         resetInput();

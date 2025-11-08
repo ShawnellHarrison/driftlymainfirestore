@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Briefcase, ChevronDown, ChevronRight, PenSquare, School, Heart, User, Sparkles, ShoppingCart, type LucideIcon, Calendar, Users, Home } from 'lucide-react';
+import { Briefcase, ChevronDown, ChevronRight, PenSquare, School, Heart, User, Sparkles, ShoppingCart, type LucideIcon, Calendar, Users, Home, Plus } from 'lucide-react';
 import QuestItem from './QuestItem';
 import type { Quest, QuestCategory, QuestType } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -15,6 +15,7 @@ interface QuestListProps {
   onCompleteTask: (id: string) => void;
   onEditDetails: (quest: Quest) => void;
   onTagClick: (tag: string) => void;
+  onAddQuest?: (category: QuestCategory) => void;
   allowFiltering?: boolean;
   defaultExpanded?: boolean;
 }
@@ -62,7 +63,7 @@ const categoryFilters: { name: QuestCategory | 'all', icon: LucideIcon }[] = [
 ];
 
 
-export default function QuestList({ title, quests, allQuests, icon, onCompleteTask, onEditDetails, onTagClick, allowFiltering = false, defaultExpanded = true }: QuestListProps) {
+export default function QuestList({ title, quests, allQuests, icon, onCompleteTask, onEditDetails, onTagClick, onAddQuest, allowFiltering = false, defaultExpanded = true }: QuestListProps) {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const [showCompleted, setShowCompleted] = useState(false);
   const [activeFilter, setActiveFilter] = useState<QuestCategory | 'all'>('all');
@@ -81,6 +82,12 @@ export default function QuestList({ title, quests, allQuests, icon, onCompleteTa
   const uncompletedQuests = filteredQuests.filter(q => !q.completed);
   const completedQuests = filteredQuests.filter(q => q.completed);
 
+  const handleAddQuestClick = () => {
+    if (onAddQuest && activeFilter !== 'all') {
+      onAddQuest(activeFilter);
+    }
+  }
+
 
   return (
     <div>
@@ -93,6 +100,17 @@ export default function QuestList({ title, quests, allQuests, icon, onCompleteTa
           <IconComponent className={cn("w-4 h-4", config.color)} />
           <span>{showAll ? `All ${title}` : title}</span>
         </button>
+        {isExpanded && onAddQuest && activeFilter !== 'all' && (
+           <Button
+            size="sm"
+            variant="ghost"
+            onClick={handleAddQuestClick}
+            className="flex items-center gap-1.5 h-auto text-xs px-2 py-1 bg-gray-700/50 hover:bg-gray-600/50 text-purple-300"
+          >
+            <Plus className="w-3 h-3" />
+            Add Quest
+          </Button>
+        )}
         {uncompletedQuests.length > 0 && (
           <span className={cn("text-xs px-2 py-0.5 rounded-full border", config.bgColor, config.textColor, config.borderColor)}>
             {uncompletedQuests.length}

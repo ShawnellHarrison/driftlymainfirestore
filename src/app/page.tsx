@@ -94,10 +94,17 @@ function AIPlanner() {
   const [newTag, setNewTag] = useState('');
   const [showTreatsDrawer, setShowTreatsDrawer] = useState(false);
   const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [prefilledQuest, setPrefilledQuest] = useState<string>('');
+
 
   useEffect(() => {
     setSelectedDate(new Date());
   }, []);
+
+  const handleAddQuestInCategory = (category: QuestCategory) => {
+    const categoryName = category.charAt(0).toUpperCase() + category.slice(1);
+    setPrefilledQuest(`New ${categoryName} quest: `);
+  }
 
   const handleUpdateQuestDetails = () => {
     if (editingQuest && user) {
@@ -277,6 +284,7 @@ function AIPlanner() {
     }
   
     addDocumentNonBlocking(questsCollectionRef, newQuest);
+    setPrefilledQuest('');
   };
   
   const handleDateSelect = (date: Date) => {
@@ -395,7 +403,7 @@ function AIPlanner() {
           playerStats={playerStats}
         />
 
-        <AiInput onCreateQuest={handleCreateQuest} />
+        <AiInput onCreateQuest={handleCreateQuest} prefilledQuest={prefilledQuest} setPrefilledQuest={setPrefilledQuest} />
         
         {allQuests && allQuests.length > 0 && <AiSuggestion quests={allQuests} playerStats={playerStats} />}
         
@@ -422,6 +430,7 @@ function AIPlanner() {
             onCompleteTask={handleCompleteTask}
             onEditDetails={handleOpenEditDialog}
             onTagClick={setActiveTag}
+            onAddQuest={handleAddQuestInCategory}
             allowFiltering={true}
           />
         
