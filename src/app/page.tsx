@@ -63,7 +63,7 @@ function AIPlanner() {
     todayPoints: 0,
     dailyGoal: 100,
   };
-  const { data: playerStatsData, isLoading: isPlayerStatsLoading } = useDoc<PlayerStats>(userDocRef, () => initialStats);
+  const { data: playerStatsData, isLoading: isPlayerStatsLoading } = useDoc<PlayerStats>(userDocRef);
   const playerStats = playerStatsData || initialStats;
 
 
