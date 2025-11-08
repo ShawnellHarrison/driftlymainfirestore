@@ -102,9 +102,9 @@ function ProfilePage() {
                  <p className="text-2xl font-bold text-gray-400">
                   Free Member
                 </p>
-                 <p className="text-gray-400">Upgrade to unlock AI-powered writing tools and more.</p>
+                 <p className="text-gray-400">Start a free trial to unlock AI-powered writing tools and more.</p>
                 <Button onClick={handleUpgrade} disabled={isRedirecting} className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500">
-                  {isRedirecting ? <Loader2 className="animate-spin" /> : 'Upgrade to Pro'}
+                  {isRedirecting ? <Loader2 className="animate-spin" /> : 'Start 10-Day Free Trial'}
                 </Button>
               </div>
             )}
