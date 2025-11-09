@@ -82,9 +82,10 @@ export default function QuestList({ title, quests, allQuests, icon, onCompleteTa
   const uncompletedQuests = filteredQuests.filter(q => !q.completed);
   const completedQuests = filteredQuests.filter(q => q.completed);
 
-  const handleAddQuestClick = () => {
-    if (onAddQuest && activeFilter !== 'all') {
-      onAddQuest(activeFilter);
+  const handleFilterClick = (filterName: QuestCategory | 'all') => {
+    setActiveFilter(filterName);
+    if (filterName === 'project' && onAddQuest) {
+        onAddQuest('project');
     }
   }
 
@@ -100,17 +101,6 @@ export default function QuestList({ title, quests, allQuests, icon, onCompleteTa
           <IconComponent className={cn("w-4 h-4", config.color)} />
           <span>{showAll ? `All ${title}` : title}</span>
         </button>
-        {isExpanded && onAddQuest && activeFilter !== 'all' && (
-           <Button
-            size="sm"
-            variant="ghost"
-            onClick={handleAddQuestClick}
-            className="flex items-center gap-1.5 h-auto text-xs px-2 py-1 bg-gray-700/50 hover:bg-gray-600/50 text-purple-300"
-          >
-            <Plus className="w-3 h-3" />
-            Add Quest
-          </Button>
-        )}
         {uncompletedQuests.length > 0 && (
           <span className={cn("text-xs px-2 py-0.5 rounded-full border", config.bgColor, config.textColor, config.borderColor)}>
             {uncompletedQuests.length}
@@ -127,7 +117,7 @@ export default function QuestList({ title, quests, allQuests, icon, onCompleteTa
                   key={filter.name}
                   variant="ghost"
                   size="sm"
-                  onClick={() => setActiveFilter(filter.name)}
+                  onClick={() => handleFilterClick(filter.name)}
                   className={cn(
                     "flex-shrink-0 flex items-center gap-2 text-xs px-3 py-1.5 h-auto rounded-full transition",
                     activeFilter === filter.name 
