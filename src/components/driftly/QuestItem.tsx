@@ -2,7 +2,7 @@
 
 import {
   Calendar, MessageSquare, MoreHorizontal, Mic, ShoppingCart, type LucideIcon, CheckCircle,
-  Briefcase, Clock, User, MapPin, Repeat, Users, BookOpen, Target, Activity, Tag, Info, Hash, Play, Bot, PenSquare, Share2
+  Briefcase, Clock, User, MapPin, Repeat, Users, BookOpen, Target, Activity, Tag, Info, Hash, Play, Bot, PenSquare, Share2, FolderKanban
 } from 'lucide-react';
 import type { Quest, QuestType } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -195,6 +195,17 @@ const ActionButtons = ({ quest, onEditDetails, onSchedule }: { quest: Quest; onE
     )
   }
 
+  if (quest.category === 'work') {
+    return (
+       <Button asChild className="flex items-center gap-1 text-xs bg-sky-500/20 text-sky-400 px-3 py-1.5 rounded-full hover:bg-sky-500/30 transition border border-sky-500/30 h-auto">
+        <Link href={`/project/${quest.id}`}>
+          <FolderKanban className="w-3 h-3" />
+          Open Project
+        </Link>
+      </Button>
+    )
+  }
+
   return (
     <>
       <Button onClick={onSchedule} className="flex items-center gap-1 text-xs bg-indigo-500/20 text-indigo-400 px-3 py-1.5 rounded-full hover:bg-indigo-500/30 transition border border-indigo-500/30 h-auto">
@@ -341,6 +352,7 @@ export default function QuestItem({ quest, onComplete, onEditDetails, onTagClick
   const isHealthQuest = quest.category === 'health';
   const isSocialQuest = quest.category === 'social';
   const isWritingQuest = quest.category === 'writing';
+  const isWorkQuest = quest.category === 'work';
   
   let borderColor = config.color;
   let checkedColor = config.checked;
@@ -354,6 +366,9 @@ export default function QuestItem({ quest, onComplete, onEditDetails, onTagClick
   } else if (isWritingQuest) {
     borderColor = 'border-stone-500';
     checkedColor = 'checked:bg-stone-600';
+  } else if (isWorkQuest) {
+    borderColor = 'border-sky-500';
+    checkedColor = 'checked:bg-sky-600';
   }
 
 
@@ -369,7 +384,8 @@ export default function QuestItem({ quest, onComplete, onEditDetails, onTagClick
           "bg-gradient-to-r from-gray-800 to-gray-900 border-2 border-gray-700 rounded-xl p-4 transition group", 
           quest.completed ? "opacity-50" : "cursor-pointer " + config.hover,
           isSocialQuest && "from-pink-900/20 to-orange-900/20",
-          isWritingQuest && "from-stone-900/20 to-gray-900/20"
+          isWritingQuest && "from-stone-900/20 to-gray-900/20",
+          isWorkQuest && "from-sky-900/20 to-cyan-900/20"
         )}>
         <div className="flex items-start gap-3">
           <input 
@@ -391,6 +407,7 @@ export default function QuestItem({ quest, onComplete, onEditDetails, onTagClick
               {isHealthQuest && !quest.completed && <span className="text-xs bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full border border-red-500/30">Health</span>}
               {isSocialQuest && !quest.completed && <span className="text-xs bg-pink-500/20 text-pink-400 px-2 py-0.5 rounded-full border border-pink-500/30">Social Strategy</span>}
               {isWritingQuest && !quest.completed && <span className="text-xs bg-stone-500/20 text-stone-400 px-2 py-0.5 rounded-full border border-stone-500/30 flex items-center gap-1"><PenSquare className="w-3 h-3"/> Writing</span>}
+              {isWorkQuest && !quest.completed && <span className="text-xs bg-sky-500/20 text-sky-400 px-2 py-0.5 rounded-full border border-sky-500/30 flex items-center gap-1"><FolderKanban className="w-3 h-3"/> Project</span>}
             </div>
             {!quest.completed && (
                 <div className="flex flex-wrap items-center gap-2 mt-2">

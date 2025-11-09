@@ -39,6 +39,10 @@ export interface Achievement {
 export type QuestType = 'daily' | 'shopping' | 'note' | 'voice';
 export type QuestCategory = 'work' | 'writing' | 'social' | 'learning' | 'health' | 'personal' | 'other';
 
+export interface ProjectSection {
+  title: string;
+  content: string;
+}
 
 export interface Quest {
   id: string;
@@ -61,6 +65,7 @@ export interface Quest {
   priority?: 'low' | 'medium' | 'high';
   estimatedTime?: string;
   relatedContact?: string;
+  project_sections?: ProjectSection[];
   // Personal (Home)
   location?: string;
   recurring?: 'daily' | 'weekly' | 'monthly';

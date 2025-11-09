@@ -81,6 +81,18 @@
         "priority": { "type": "string", "enum": ["low", "medium", "high"] },
         "estimatedTime": { "type": "string" },
         "relatedContact": { "type": "string" },
+        "project_sections": {
+          "type": "array",
+          "description": "An array of sections for organizing project details.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": { "type": "string" },
+              "content": { "type": "string" }
+            },
+            "required": ["title", "content"]
+          }
+        },
         "location": { "type": "string" },
         "recurring": { "type": "string", "enum": ["daily", "weekly", "monthly"] },
         "shoppingList": {
