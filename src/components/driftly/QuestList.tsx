@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Briefcase, ChevronDown, ChevronRight, PenSquare, School, Heart, User, Sparkles, ShoppingCart, type LucideIcon, Calendar, Users, Home, Plus } from 'lucide-react';
+import { Briefcase, ChevronDown, ChevronRight, PenSquare, School, Heart, User, Sparkles, ShoppingCart, type LucideIcon, Calendar, Users, Home, Plus, FolderKanban } from 'lucide-react';
 import QuestItem from './QuestItem';
 import type { Quest, QuestCategory, QuestType } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -53,7 +53,7 @@ const iconMap: Record<QuestType | 'daily', { component: LucideIcon; color: strin
 
 const categoryFilters: { name: QuestCategory | 'all', icon: LucideIcon }[] = [
   { name: 'all', icon: Sparkles },
-  { name: 'work', icon: Briefcase },
+  { name: 'project', icon: FolderKanban },
   { name: 'personal', icon: Home },
   { name: 'writing', icon: PenSquare },
   { name: 'social', icon: Users },

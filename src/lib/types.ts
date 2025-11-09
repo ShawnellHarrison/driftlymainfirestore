@@ -37,7 +37,7 @@ export interface Achievement {
 }
 
 export type QuestType = 'daily' | 'shopping' | 'note' | 'voice';
-export type QuestCategory = 'work' | 'writing' | 'social' | 'learning' | 'health' | 'personal' | 'other';
+export type QuestCategory = 'project' | 'writing' | 'social' | 'learning' | 'health' | 'personal' | 'other';
 
 export interface ProjectSection {
   title: string;
@@ -60,7 +60,7 @@ export interface Quest {
   category?: QuestCategory;
   writingId?: string;
   tags?: string[];
-  // Work
+  // Project
   projectName?: string;
   priority?: 'low' | 'medium' | 'high';
   estimatedTime?: string;

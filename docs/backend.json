@@ -74,7 +74,7 @@
         "shared": { "type": "boolean", "description": "Indicates if the quest is publicly shared." },
         "audioDataUri": { "type": "string" },
         "imageUrl": { "type": "string", "description": "A URL to an image associated with the quest." },
-        "category": { "type": "string", "enum": ["work", "writing", "social", "learning", "health", "personal", "other"] },
+        "category": { "type": "string", "enum": ["project", "writing", "social", "learning", "health", "personal", "other"] },
         "writingId": { "type": "string", "description": "A reference to a document in the 'writing' collection." },
         "tags": { "type": "array", "items": { "type": "string" }, "description": "A list of tags assigned to the quest for organization." },
         "projectName": { "type": "string" },

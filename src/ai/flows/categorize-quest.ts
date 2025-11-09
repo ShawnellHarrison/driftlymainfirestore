@@ -17,7 +17,7 @@ const CategorizeQuestInputSchema = z.object({
 export type CategorizeQuestInput = z.infer<typeof CategorizeQuestInputSchema>;
 
 const CategorizeQuestOutputSchema = z.object({
-  category: z.enum(['work', 'writing', 'social', 'learning', 'health', 'personal', 'other']).describe('The category of the quest.'),
+  category: z.enum(['project', 'writing', 'social', 'learning', 'health', 'personal', 'other']).describe('The category of the quest.'),
 });
 export type CategorizeQuestOutput = z.infer<
   typeof CategorizeQuestOutputSchema
@@ -36,7 +36,7 @@ const prompt = ai.definePrompt({
   prompt: `You are an expert at classifying tasks. Based on the quest title, determine the best category.
 
 The available categories are:
-- work: Tasks related to a job or profession. (e.g., "Team meeting")
+- project: Tasks related to a job or profession. (e.g., "Team meeting")
 - personal: Personal goals, hobbies, or routine tasks like errands. (e.g., "Clean kitchen")
 - writing: Tasks related to writing, such as a book, screenplay, or blog post. (e.g., "Finish chapter")
 - social: Activities involving friends, family, or events. (e.g., "Coffee with Sarah")
