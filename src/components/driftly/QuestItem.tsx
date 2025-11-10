@@ -25,6 +25,7 @@ interface QuestItemProps {
   onComplete: () => void;
   onEditDetails: (quest: Quest) => void;
   onTagClick: (tag: string) => void;
+  onSchedule: (quest: Quest, dates: Date[]) => void;
 }
 
 const questTypeConfig: Record<QuestType, { icon: LucideIcon, color: string, checked: string, hover: string }> = {
@@ -92,7 +93,9 @@ const QuestSpecificDetails = ({ quest, onScheduleClick }: { quest: Quest; onSche
   const dateToParse = quest.scheduledFor || quest.deadline;
   if (dateToParse) {
     try {
-      const formattedDate = format(parseISO(dateToParse), 'MMM d');
+      // Correct for timezone issues when parsing date-only strings
+      const questDate = new Date(dateToParse + 'T00:00:00');
+      const formattedDate = format(questDate, 'MMM d');
       details.push(<DetailChip key="date" icon={Calendar} text={formattedDate} onClick={onScheduleClick} color="text-indigo-400" />);
     } catch (e) {
       details.push(<DetailChip key="date-raw" icon={Calendar} text={dateToParse} onClick={onScheduleClick} color="text-indigo-400" />);
@@ -329,26 +332,15 @@ const SocialPostDetails = ({ quest }: { quest: Quest }) => {
 }
 
 
-export default function QuestItem({ quest, onComplete, onEditDetails, onTagClick }: QuestItemProps) {
+export default function QuestItem({ quest, onComplete, onEditDetails, onTagClick, onSchedule }: QuestItemProps) {
   const config = questTypeConfig[quest.type] || questTypeConfig.note;
-  const { user } = useUser();
-  const firestore = useFirestore();
-  const { toast } = useToast();
-
   const [isScheduling, setIsScheduling] = useState(false);
 
-  const handleScheduleQuest = (date: Date) => {
-    if (!user) return;
-    const questDocRef = doc(firestore, 'users', user.uid, 'quests', quest.id);
-    const scheduledFor = format(date, 'yyyy-MM-dd');
-    updateDocumentNonBlocking(questDocRef, { scheduledFor });
+  const handleScheduleSubmit = (dates: Date[]) => {
+    onSchedule(quest, dates);
     setIsScheduling(false);
-    toast({
-      title: 'Quest Scheduled!',
-      description: `${quest.title} scheduled for ${format(date, 'EEEE, MMM d')}.`
-    });
   };
-
+  
   const isHealthQuest = quest.category === 'health';
   const isSocialQuest = quest.category === 'social';
   const isWritingQuest = quest.category === 'writing';
@@ -411,7 +403,10 @@ export default function QuestItem({ quest, onComplete, onEditDetails, onTagClick
             </div>
             {!quest.completed && (
                 <div className="flex flex-wrap items-center gap-2 mt-2">
-                    <QuestSpecificDetails quest={quest} onScheduleClick={() => setIsScheduling(true)} />
+                    <QuestSpecificDetails quest={quest} onScheduleClick={() => {
+                        const date = quest.scheduledFor ? new Date(quest.scheduledFor + 'T00:00:00') : new Date();
+                        onSchedule(quest, [date]);
+                    }} />
                     {quest.tags?.map(tag => <TagChip key={tag} tag={tag} onTagClick={onTagClick} />)}
                 </div>
             )}
@@ -437,8 +432,8 @@ export default function QuestItem({ quest, onComplete, onEditDetails, onTagClick
       <ScheduleQuestDialog 
         isOpen={isScheduling}
         onClose={() => setIsScheduling(false)}
-        onSchedule={handleScheduleQuest}
-        initialDate={quest.scheduledFor ? parseISO(quest.scheduledFor) : new Date()}
+        onSchedule={handleScheduleSubmit}
+        questTitle={quest.title}
       />
     </>
   );

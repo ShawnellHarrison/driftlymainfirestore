@@ -210,6 +210,30 @@ function AIPlanner() {
     }
   };
 
+  const handleScheduleQuest = (quest: Quest, dates: Date[]) => {
+    if (!user || !questsCollectionRef) return;
+  
+    dates.forEach(date => {
+      const scheduledFor = format(date, 'yyyy-MM-dd');
+      // Create a new quest object, but remove the ID to let Firestore generate a new one.
+      const { id, ...questData } = quest;
+      
+      const newQuest: Omit<Quest, 'id'> = {
+        ...questData,
+        userId: user.uid,
+        scheduledFor,
+        completed: false, // Ensure the new instance is not completed
+      };
+      
+      addDocumentNonBlocking(questsCollectionRef, newQuest);
+    });
+  
+    toast({
+      title: 'Quest Scheduled!',
+      description: `"${quest.title}" has been added to ${dates.length} day(s).`,
+    });
+  };
+
   const handleCreateQuest = async (
     questTitle: string,
     options: {
@@ -335,10 +359,9 @@ function AIPlanner() {
       const dateToParse = quest.scheduledFor || quest.deadline;
       if (!dateToParse) return null;
       try {
-        const questDate = parseISO(dateToParse);
-        // This corrects for timezone differences between server and client
-        const userTimezoneOffset = questDate.getTimezoneOffset() * 60000;
-        return new Date(questDate.getTime() + userTimezoneOffset);
+        // Handle ISO strings with 'Z' and without for flexibility
+        const questDate = dateToParse.endsWith('Z') ? parseISO(dateToParse) : new Date(dateToParse + 'T00:00:00');
+        return questDate;
       } catch {
         return null;
       }
@@ -431,6 +454,7 @@ function AIPlanner() {
             onEditDetails={handleOpenEditDialog}
             onTagClick={setActiveTag}
             onAddQuest={handleAddQuestInCategory}
+            onScheduleQuest={handleScheduleQuest}
             allowFiltering={true}
           />
         
@@ -442,6 +466,7 @@ function AIPlanner() {
             onCompleteTask={handleCompleteTask}
             onEditDetails={handleOpenEditDialog}
             onTagClick={setActiveTag}
+            onScheduleQuest={handleScheduleQuest}
           />
 
           <QuestList 
@@ -452,6 +477,7 @@ function AIPlanner() {
             onCompleteTask={handleCompleteTask}
             onEditDetails={handleOpenEditDialog}
             onTagClick={setActiveTag}
+            onScheduleQuest={handleScheduleQuest}
             defaultExpanded={false}
           />
         </div>
